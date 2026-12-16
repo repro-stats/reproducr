@@ -34,16 +34,18 @@ packages, flags stochastic calls missing
 locale-sensitive operations that behave differently across systems.
 
 **Certifies your outputs** by hashing key results — model coefficients,
-summary statistics, p-values — so any numerical drift is detected
-automatically on subsequent runs.
+summary statistics, p-values, whole result tables — so any numerical
+drift is detected automatically on subsequent runs, while harmless
+floating-point noise across platforms can be tolerated per output.
 
 **Generates audit reports** in three styles: a plain summary, a
 ready-to-paste academic methods paragraph, and a structured QC document
 with sign-off fields for regulated workflows.
 
-**Works with your existing setup.** If you use `renv`, `reproducr` reads
-your lockfile automatically. If you don’t, it uses your installed
-library. No configuration required.
+**Works with your existing setup.** If you use `renv`, `reproducr` finds
+your lockfile automatically (searching from the script’s folder
+upwards). If you don’t, it uses your installed library. No configuration
+required.
 
 ------------------------------------------------------------------------
 
@@ -51,9 +53,12 @@ library. No configuration required.
 
 ``` r
 
+# Stable release from CRAN
+install.packages("reproducr")
+
 # Development version from GitHub
-install.packages("remotes")
-remotes::install_github("repro-stats/reproducr")
+# install.packages("pak")
+pak::pak("repro-stats/reproducr")
 ```
 
 ------------------------------------------------------------------------
@@ -163,8 +168,8 @@ repro_badge(report, risks, output = "README")
 |----|----|----|
 | [`audit_script()`](https://repro-stats.github.io/reproducr/reference/audit_script.md) | 1 | Parse a script and extract all `pkg::fn` calls with version info |
 | [`risk_score()`](https://repro-stats.github.io/reproducr/reference/risk_score.md) | 1 | Check calls against the breaking-changes database |
-| [`certify()`](https://repro-stats.github.io/reproducr/reference/certify.md) | 2 | Hash and store analytical outputs as a signed baseline |
-| [`check_drift()`](https://repro-stats.github.io/reproducr/reference/check_drift.md) | 2 | Compare current outputs against a stored baseline |
+| [`certify()`](https://repro-stats.github.io/reproducr/reference/certify.md) | 2 | Hash and store analytical outputs (with their values) as a baseline |
+| [`check_drift()`](https://repro-stats.github.io/reproducr/reference/check_drift.md) | 2 | Compare current outputs against a stored baseline, with optional per-output numerical tolerance |
 | [`list_certs()`](https://repro-stats.github.io/reproducr/reference/list_certs.md) | 2 | Inspect all certifications in a project |
 | [`repro_report()`](https://repro-stats.github.io/reproducr/reference/repro_report.md) | 3 | Render audit report (text / Markdown / HTML) |
 | [`repro_badge()`](https://repro-stats.github.io/reproducr/reference/repro_badge.md) | 3 | Generate a shields.io reproducibility badge |
@@ -271,6 +276,43 @@ check_drift(
 Certifications accumulate in a `.reproducr.rds` file in your project
 root. **Commit this file to version control** — it is your audit trail.
 
+### Tolerating floating-point noise
+
+The same analysis can differ in the last few digits between platforms
+(for example macOS locally and Linux in CI). When an output’s hash
+differs,
+[`check_drift()`](https://repro-stats.github.io/reproducr/reference/check_drift.md)
+compares the values themselves against an absolute `tolerance` (default
+`1e-10`):
+
+- **Numeric vectors and matrices** are compared element by element.
+- **Data frames** are compared column by column: numeric columns use the
+  tolerance; character, factor, logical and date columns, column names
+  and the number of rows must be identical.
+- **Lists** are compared element by element, recursively.
+
+A changed length, names or dimensions, a value turning into `NA`, or any
+change in non-numeric content is always reported as drift. Set a
+different tolerance per output with a named vector:
+
+``` r
+
+check_drift(
+  outputs   = list(hr = hr_est, cox_table = cox_table, n = nrow(data)),
+  against   = "pre-review",
+  tolerance = c(cox_table = 1e-6)   # everything else keeps the 1e-10 default
+)
+
+# A single unnamed value is the default for all outputs not named:
+check_drift(outputs, against = "pre-review",
+            tolerance = c(1e-8, bootstrap_ci = 1e-3, hr = 1e-12))
+```
+
+A tolerance of `0` requires an exact match for that output. See the
+[certify and drift
+vignette](https://reprostats.org/reproducr/articles/certify-and-drift.html)
+for worked examples.
+
 ------------------------------------------------------------------------
 
 ## Report styles
@@ -314,8 +356,43 @@ workflow:
 - Checks for drift against the last certified run
 - Updates the reproducibility badge in your README
 
+To add this to your own project in one step:
+
+``` r
+
+reproducr::use_repro_workflow(script = "analysis.R")
+
+# Also certify and drift-check a list of key results created by the script:
+reproducr::use_repro_workflow(script = "analysis.R", outputs = "OUTPUTS")
+
+# Runs weekly by default; choose another cron schedule, or NULL for push-only:
+reproducr::use_repro_workflow(script = "analysis.R", schedule = "0 4 1 * *")
+```
+
+This writes `.github/workflows/reproducr-audit.yml` and adds a
+reproducibility badge to your `README.md` if it has none. If the project
+has an `renv.lock`, CI uses the R version it records and restores the
+locked packages. Commit and push the workflow, and the badge updates on
+the next run (and is set to *failing* if the run itself fails).
+
+Practical tips for regulated or `renv`-based projects:
+
+- **Match R to your lockfile.** Use `r-lib/actions/setup-r` with
+  `r-version: 'renv'` so CI runs the R version recorded in `renv.lock`.
+  With `r-version: 'release'`, CI moves to a new R as soon as one is
+  released, and a lockfile written under an older R can then fail to
+  restore (older source packages such as `Matrix` may not compile on a
+  newer R).
+- **Pin the runner image** (for example `ubuntu-24.04` rather than
+  `ubuntu-latest`) and the `reproducr` version you install.
+- **Make the badge reflect failures.** A badge that is only rewritten on
+  success stays green after a failed run. Use the workflow’s own status
+  badge (`.../actions/workflows/<file>.yml/badge.svg`), as the
+  [gallery](#gallery) does, or add an `if: failure()` step that marks
+  the badge as failing.
+
 See the [reports and badges
-vignette](https://repro-stats.github.io/reproducr/articles/reports-and-badges.html)
+vignette](https://reprostats.org/reproducr/articles/reports-and-badges.html)
 for the complete GitHub Actions workflow.
 
 ------------------------------------------------------------------------
@@ -340,7 +417,7 @@ Contributing a new entry requires:
 Each entry is a small JSON file — see the [reproducr-db
 README](https://github.com/repro-stats/reproducr-db#entry-format) for
 the format and the [contributing
-guide](https://repro-stats.github.io/reproducr/articles/contributing-to-the-database.html)
+guide](https://reprostats.org/reproducr/articles/contributing-to-the-database.html)
 for the version window design principles.
 
 ### Code of conduct

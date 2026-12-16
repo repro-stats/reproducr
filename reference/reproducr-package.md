@@ -42,6 +42,7 @@ outputs as baselines, and detects numerical drift across runs.
 | [`list_certs()`](https://repro-stats.github.io/reproducr/reference/list_certs.md) | List all certifications in a `.reproducr` file |
 | [`repro_report()`](https://repro-stats.github.io/reproducr/reference/repro_report.md) | Render a human-readable audit report |
 | [`repro_badge()`](https://repro-stats.github.io/reproducr/reference/repro_badge.md) | Generate a reproducibility status badge |
+| [`use_repro_workflow()`](https://repro-stats.github.io/reproducr/reference/use_repro_workflow.md) | Add an audit workflow and badge to a project |
 | [`check_db_staleness()`](https://repro-stats.github.io/reproducr/reference/check_db_staleness.md) | Check database entries against current CRAN versions |
 
 ## The breaking-changes database

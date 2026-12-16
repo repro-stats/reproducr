@@ -80,7 +80,7 @@ certify(
   script = "analysis.R",
   file = cert_file
 )
-#> reproducr: certified 6 output(s) [2026-06-20] under tag 'baseline-v1'
+#> reproducr: certified 6 output(s) [2026-12-16] under tag 'baseline-v1'
 ```
 
 ### Choosing what to certify
@@ -107,14 +107,14 @@ certify(
   tag     = "pre-peer-review",
   file    = cert_file
 )
-#> reproducr: certified 1 output(s) [2026-06-20] under tag 'pre-peer-review'
+#> reproducr: certified 1 output(s) [2026-12-16] under tag 'pre-peer-review'
 
 certify(
   outputs = list(coefs = coef(model)),
   tag     = "post-revision",
   file    = cert_file
 )
-#> reproducr: certified 1 output(s) [2026-06-20] under tag 'post-revision'
+#> reproducr: certified 1 output(s) [2026-12-16] under tag 'post-revision'
 ```
 
 Passing a duplicate tag overwrites the existing record with a warning:
@@ -127,8 +127,8 @@ certify(
   file    = cert_file
 )
 #> Warning: Tag 'baseline-v1' already exists in
-#> '/tmp/Rtmpic0JSh/file1af97af82755'. Overwriting.
-#> reproducr: certified 1 output(s) [2026-06-20] under tag 'baseline-v1'
+#> '/tmp/RtmpEzcEx4/file1a3a117f5bac'. Overwriting.
+#> reproducr: certified 1 output(s) [2026-12-16] under tag 'baseline-v1'
 ```
 
 ------------------------------------------------------------------------
@@ -138,10 +138,10 @@ certify(
 ``` r
 
 list_certs(file = cert_file)
-#>               tag                timestamp r_version                      os
-#> 1     baseline-v1 2026-06-20T19:29:13+0000     4.6.0 Linux 6.17.0-1018-azure
-#> 2 pre-peer-review 2026-06-20T19:29:13+0000     4.6.0 Linux 6.17.0-1018-azure
-#> 3   post-revision 2026-06-20T19:29:13+0000     4.6.0 Linux 6.17.0-1018-azure
+#>               tag                timestamp r_version                     os
+#> 1     baseline-v1 2026-12-16T20:34:36+0000     4.6.2 Linux 7.0.0-1024-azure
+#> 2 pre-peer-review 2026-12-16T20:34:36+0000     4.6.2 Linux 7.0.0-1024-azure
+#> 3   post-revision 2026-12-16T20:34:36+0000     4.6.2 Linux 7.0.0-1024-azure
 #>   n_outputs script
 #> 1         1   <NA>
 #> 2         1   <NA>
@@ -191,7 +191,7 @@ certify(
   tag = "four-statuses",
   file = cert_file
 )
-#> reproducr: certified 3 output(s) [2026-06-20] under tag 'four-statuses'
+#> reproducr: certified 3 output(s) [2026-12-16] under tag 'four-statuses'
 
 demo_result <- check_drift(
   outputs = list(
@@ -216,8 +216,8 @@ print(demo_result)
 #> -- reproducr drift report --
 #> 
 #> [OK]      stays_same
-#> [DRIFT]   will_change (max delta: 7.19)
-#>             Numeric drift (max |delta|: 7.19, tolerance: 1e-10).
+#> [DRIFT]   will_change
+#>             Hash mismatch (names, dimensions or other attributes changed).
 #> [NEW]     brand_new
 #>             Not present in the baseline certification.
 #> [MISSING] will_vanish
@@ -226,8 +226,8 @@ print(demo_result)
 
 | Status | Meaning |
 |----|----|
-| `ok` | Hash matches the baseline exactly |
-| `drifted` | Hash differs — output has changed |
+| `ok` | Hash matches the baseline, or the numeric difference is within `tolerance` |
+| `drifted` | Output has changed (beyond tolerance, or in structure/content) |
 | `missing` | Present in baseline, not supplied to [`check_drift()`](https://repro-stats.github.io/reproducr/reference/check_drift.md) |
 | `new` | Supplied to [`check_drift()`](https://repro-stats.github.io/reproducr/reference/check_drift.md), not in baseline |
 
@@ -236,11 +236,11 @@ print(demo_result)
 ``` r
 
 certify(outputs = list(x = 1L), tag = "run-1", file = cert_file)
-#> reproducr: certified 1 output(s) [2026-06-20] under tag 'run-1'
+#> reproducr: certified 1 output(s) [2026-12-16] under tag 'run-1'
 certify(outputs = list(x = 1L), tag = "run-2", file = cert_file)
-#> reproducr: certified 1 output(s) [2026-06-20] under tag 'run-2'
+#> reproducr: certified 1 output(s) [2026-12-16] under tag 'run-2'
 certify(outputs = list(x = 1L), tag = "run-3", file = cert_file)
-#> reproducr: certified 1 output(s) [2026-06-20] under tag 'run-3'
+#> reproducr: certified 1 output(s) [2026-12-16] under tag 'run-3'
 
 check_drift(outputs = list(x = 1L), against = "latest", file = cert_file)
 #> reproducr: comparing against latest tag: 'run-3'
@@ -251,6 +251,104 @@ check_drift(outputs = list(x = 1L), against = "latest", file = cert_file)
 #>   Missing  : 0
 #>   New      : 0
 ```
+
+### Tolerance: benign floating-point wobble
+
+The same analysis can give results that differ in the last few digits on
+different platforms (for example macOS locally versus Linux in CI) even
+though nothing has really changed. When the hash of a certified output
+differs,
+[`check_drift()`](https://repro-stats.github.io/reproducr/reference/check_drift.md)
+therefore falls back to a comparison with an absolute `tolerance`
+(default `1e-10`):
+
+- **Numeric vectors and matrices** are compared element by element.
+- **Data frames** are compared column by column. Numeric columns use the
+  tolerance; every other column type (character, factor, logical, dates,
+  …) must be identical, as must the column names and the number of rows.
+- **Lists** are compared element by element, recursively.
+
+Changes in length, names, dimensions or other attributes, and any change
+in which values are `NA`, `NaN` or `Inf`, are never “within tolerance”.
+
+``` r
+
+tab <- data.frame(arm = c("A", "B"), est = c(0.5, 0.25))
+certify(
+  list(table = tab, hr = 0.582),
+  tag  = "tolerance-demo",
+  file = cert_file
+)
+#> reproducr: certified 2 output(s) [2026-12-16] under tag 'tolerance-demo'
+
+tab_ci <- tab
+tab_ci$est <- tab_ci$est + 1e-13 # numerical wobble only
+
+drift_tol <- check_drift(
+  list(table = tab_ci, hr = 0.582),
+  against = "tolerance-demo",
+  file    = cert_file
+)
+#> -- reproducr drift check vs 'tolerance-demo' --
+#>   Verdict  : ALL OUTPUTS MATCH
+#>   OK       : 2
+#>   Drifted  : 0
+#>   Missing  : 0
+#>   New      : 0
+print(drift_tol)
+#> 
+#> -- reproducr drift report --
+#> 
+#> [OK]      table (max delta: 1e-13)
+#>             Within tolerance (max |delta|: 1e-13)
+#> [OK]      hr
+```
+
+### Per-output tolerances
+
+Some outputs deserve a tighter or looser tolerance than others: a point
+estimate from a closed-form model should match almost exactly, whereas a
+bootstrap interval legitimately varies more. Pass a **named** vector (or
+list) to `tolerance`:
+
+``` r
+
+certify(
+  list(hr = 0.582, bootstrap_ci = c(0.446, 0.760)),
+  tag  = "per-output-demo",
+  file = cert_file
+)
+#> reproducr: certified 2 output(s) [2026-12-16] under tag 'per-output-demo'
+
+drift_per <- check_drift(
+  list(hr = 0.582 + 1e-6, bootstrap_ci = c(0.446, 0.760) + 1e-6),
+  against   = "per-output-demo",
+  file      = cert_file,
+  tolerance = c(hr = 1e-9, bootstrap_ci = 1e-4)
+)
+#> -- reproducr drift check vs 'per-output-demo' --
+#>   Verdict  : DRIFT DETECTED
+#>   OK       : 1
+#>   Drifted  : 1
+#>   Missing  : 0
+#>   New      : 0
+#>   Drifted outputs:
+#>     - hr
+print(drift_per)
+#> 
+#> -- reproducr drift report --
+#> 
+#> [DRIFT]   hr (max delta: 1e-06)
+#>             Numeric drift (max |delta|: 1e-06, tolerance: 1e-09).
+#> [OK]      bootstrap_ci (max delta: 1e-06)
+#>             Within tolerance (max |delta|: 1e-06)
+```
+
+Outputs that are not named use the default. If the vector has exactly
+one unnamed element, that is the default for all other outputs, for
+example `tolerance = c(1e-8, bootstrap_ci = 1e-4)`; otherwise the
+default is `1e-10`. A tolerance of `0` requires an exact match for that
+output only.
 
 ### Using drift results programmatically
 

@@ -138,24 +138,28 @@ for the database schema and version window design principles.
 # Check all tracked packages against CRAN
 report <- check_db_staleness()
 #> reproducr: checking 14 package(s) against cran...
-#> reproducr: 2 stale ceiling, 15 stale floor, 12 ok, 0 unknown
+#> reproducr: 10 stale ceiling, 11 stale floor, 8 ok, 0 unknown
 #> 
 #> Stale ceiling entries (to_version below current release):
-#>   MatchIt::match.data  [to_version 4.4.9 -> current 4.7.2]
-#>   ggplot2::geom_sf  [to_version 3.4.9 -> current 4.0.3]
+#>   MatchIt::match.data  [to_version 4.4.9 -> current 4.8.2]
+#>   MatchIt::matchit  [to_version 4.7.9 -> current 4.8.2]
+#>   cobalt::bal.tab  [to_version 4.6.9 -> current 5.1.0]
+#>   ggplot2::geom_sf  [to_version 3.4.9 -> current 4.0.5]
+#>   purrr::map2  [to_version 1.2.9 -> current 1.3.0]
+#>   purrr::map_df  [to_version 1.2.9 -> current 1.3.0]
+#>   purrr::pmap  [to_version 1.2.9 -> current 1.3.0]
+#>   rstan::stan  [to_version 2.32.9 -> current 2.39.1]
+#>   survival::coxph  [to_version 3.8.9 -> current 3.8-13]
+#>   survival::survfit  [to_version 3.8.9 -> current 3.8-13]
 #> 
 #> Stale floor entries (from_version too old -- window too wide):
 #>   dplyr::filter  [from_version 0.8.99 << current 1.2.1 (>= 1 major version(s) behind)]
-#>   dplyr::select  [from_version 0.8.99 << current 1.2.1 (>= 1 major version(s) behind)]
-#>   ggplot2::geom_histogram  [from_version 3.5.99 << current 4.0.3 (>= 1 major version(s) behind)]
-#>   ggplot2::scale_colour_continuous  [from_version 3.5.99 << current 4.0.3 (>= 1 major version(s) behind)]
-#>   ggplot2::theme  [from_version 3.4.99 << current 4.0.3 (>= 1 major version(s) behind)]
-#>   purrr::map2  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   purrr::map_df  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   purrr::pmap  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
+#>   dplyr::select  [from_version 0.9.99 << current 1.2.1 (>= 1 major version(s) behind)]
+#>   ggplot2::geom_histogram  [from_version 3.5.99 << current 4.0.5 (>= 1 major version(s) behind)]
+#>   ggplot2::scale_colour_continuous  [from_version 3.5.99 << current 4.0.5 (>= 1 major version(s) behind)]
+#>   ggplot2::theme  [from_version 3.4.99 << current 4.0.5 (>= 1 major version(s) behind)]
 #>   readr::read_csv  [from_version 1.4.99 << current 2.2.0 (>= 1 major version(s) behind)]
 #>   readr::read_tsv  [from_version 1.4.99 << current 2.2.0 (>= 1 major version(s) behind)]
-#>   survival::survfit  [from_version 2.99.99 << current 3.8-6 (>= 1 major version(s) behind)]
 #>   tibble::tibble  [from_version 2.1.99 << current 3.3.1 (>= 1 major version(s) behind)]
 #>   tidyr::nest  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
 #>   tidyr::pivot_wider  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
@@ -164,19 +168,51 @@ print(report)
 #> 
 #> -- reproducr database staleness report --
 #> 
-#>   STALE CEILING:         2
-#>   STALE FLOOR:           15
-#>   OK:                    12
+#>   STALE CEILING:         10
+#>   STALE FLOOR:           11
+#>   OK:                    8
 #>   UNKNOWN:               0
 #> 
 #> Stale ceiling entries (to_version below current release):
 #> 
 #>   [STALE CEILING] MatchIt::match.data
-#>     to_version=4.4.9 | current=4.7.2
+#>     to_version=4.4.9 | current=4.8.2
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] MatchIt::matchit
+#>     to_version=4.7.9 | current=4.8.2
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] cobalt::bal.tab
+#>     to_version=4.6.9 | current=5.1.0
 #>     Action: extend to_version or close entry.
 #> 
 #>   [STALE CEILING] ggplot2::geom_sf
-#>     to_version=3.4.9 | current=4.0.3
+#>     to_version=3.4.9 | current=4.0.5
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] purrr::map2
+#>     to_version=1.2.9 | current=1.3.0
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] purrr::map_df
+#>     to_version=1.2.9 | current=1.3.0
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] purrr::pmap
+#>     to_version=1.2.9 | current=1.3.0
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] rstan::stan
+#>     to_version=2.32.9 | current=2.39.1
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] survival::coxph
+#>     to_version=3.8.9 | current=3.8-13
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] survival::survfit
+#>     to_version=3.8.9 | current=3.8-13
 #>     Action: extend to_version or close entry.
 #> 
 #> Stale floor entries (from_version too old -- window too wide):
@@ -186,31 +222,19 @@ print(report)
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] dplyr::select
-#>     from_version=0.8.99 | current=1.2.1
+#>     from_version=0.9.99 | current=1.2.1
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] ggplot2::geom_histogram
-#>     from_version=3.5.99 | current=4.0.3
+#>     from_version=3.5.99 | current=4.0.5
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] ggplot2::scale_colour_continuous
-#>     from_version=3.5.99 | current=4.0.3
+#>     from_version=3.5.99 | current=4.0.5
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] ggplot2::theme
-#>     from_version=3.4.99 | current=4.0.3
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] purrr::map2
-#>     from_version=0.3.99 | current=1.2.2
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] purrr::map_df
-#>     from_version=0.3.99 | current=1.2.2
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] purrr::pmap
-#>     from_version=0.3.99 | current=1.2.2
+#>     from_version=3.4.99 | current=4.0.5
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] readr::read_csv
@@ -219,10 +243,6 @@ print(report)
 #> 
 #>   [STALE FLOOR] readr::read_tsv
 #>     from_version=1.4.99 | current=2.2.0
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] survival::survfit
-#>     from_version=2.99.99 | current=3.8-6
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] tibble::tibble
@@ -247,9 +267,9 @@ print(report, details = FALSE)
 #> 
 #> -- reproducr database staleness report --
 #> 
-#>   STALE CEILING:         2
-#>   STALE FLOOR:           15
-#>   OK:                    12
+#>   STALE CEILING:         10
+#>   STALE FLOOR:           11
+#>   OK:                    8
 #>   UNKNOWN:               0
 #> 
 
@@ -260,7 +280,7 @@ check_db_staleness(packages = c("dplyr", "tidyr"))
 #> 
 #> Stale floor entries (from_version too old -- window too wide):
 #>   dplyr::filter  [from_version 0.8.99 << current 1.2.1 (>= 1 major version(s) behind)]
-#>   dplyr::select  [from_version 0.8.99 << current 1.2.1 (>= 1 major version(s) behind)]
+#>   dplyr::select  [from_version 0.9.99 << current 1.2.1 (>= 1 major version(s) behind)]
 #>   tidyr::nest  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
 #>   tidyr::pivot_wider  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
 #>   tidyr::unnest  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
@@ -268,36 +288,43 @@ check_db_staleness(packages = c("dplyr", "tidyr"))
 # Offline check using installed versions
 check_db_staleness(source = "installed")
 #> reproducr: checking 14 package(s) against installed...
-#> reproducr: 0 stale ceiling, 5 stale floor, 1 ok, 23 unknown
+#> reproducr: 5 stale ceiling, 1 stale floor, 0 ok, 23 unknown
+#> 
+#> Stale ceiling entries (to_version below current release):
+#>   purrr::map2  [to_version 1.2.9 -> current 1.3.0]
+#>   purrr::map_df  [to_version 1.2.9 -> current 1.3.0]
+#>   purrr::pmap  [to_version 1.2.9 -> current 1.3.0]
+#>   survival::coxph  [to_version 3.8.9 -> current 3.8.12]
+#>   survival::survfit  [to_version 3.8.9 -> current 3.8.12]
 #> 
 #> Stale floor entries (from_version too old -- window too wide):
-#>   purrr::map2  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   purrr::map_df  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   purrr::pmap  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   survival::survfit  [from_version 2.99.99 << current 3.8.6 (>= 1 major version(s) behind)]
 #>   tibble::tibble  [from_version 2.1.99 << current 3.3.1 (>= 1 major version(s) behind)]
 
 # Filter to stale entries only
 report <- check_db_staleness()
 #> reproducr: checking 14 package(s) against cran...
-#> reproducr: 2 stale ceiling, 15 stale floor, 12 ok, 0 unknown
+#> reproducr: 10 stale ceiling, 11 stale floor, 8 ok, 0 unknown
 #> 
 #> Stale ceiling entries (to_version below current release):
-#>   MatchIt::match.data  [to_version 4.4.9 -> current 4.7.2]
-#>   ggplot2::geom_sf  [to_version 3.4.9 -> current 4.0.3]
+#>   MatchIt::match.data  [to_version 4.4.9 -> current 4.8.2]
+#>   MatchIt::matchit  [to_version 4.7.9 -> current 4.8.2]
+#>   cobalt::bal.tab  [to_version 4.6.9 -> current 5.1.0]
+#>   ggplot2::geom_sf  [to_version 3.4.9 -> current 4.0.5]
+#>   purrr::map2  [to_version 1.2.9 -> current 1.3.0]
+#>   purrr::map_df  [to_version 1.2.9 -> current 1.3.0]
+#>   purrr::pmap  [to_version 1.2.9 -> current 1.3.0]
+#>   rstan::stan  [to_version 2.32.9 -> current 2.39.1]
+#>   survival::coxph  [to_version 3.8.9 -> current 3.8-13]
+#>   survival::survfit  [to_version 3.8.9 -> current 3.8-13]
 #> 
 #> Stale floor entries (from_version too old -- window too wide):
 #>   dplyr::filter  [from_version 0.8.99 << current 1.2.1 (>= 1 major version(s) behind)]
-#>   dplyr::select  [from_version 0.8.99 << current 1.2.1 (>= 1 major version(s) behind)]
-#>   ggplot2::geom_histogram  [from_version 3.5.99 << current 4.0.3 (>= 1 major version(s) behind)]
-#>   ggplot2::scale_colour_continuous  [from_version 3.5.99 << current 4.0.3 (>= 1 major version(s) behind)]
-#>   ggplot2::theme  [from_version 3.4.99 << current 4.0.3 (>= 1 major version(s) behind)]
-#>   purrr::map2  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   purrr::map_df  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
-#>   purrr::pmap  [from_version 0.3.99 << current 1.2.2 (>= 1 major version(s) behind)]
+#>   dplyr::select  [from_version 0.9.99 << current 1.2.1 (>= 1 major version(s) behind)]
+#>   ggplot2::geom_histogram  [from_version 3.5.99 << current 4.0.5 (>= 1 major version(s) behind)]
+#>   ggplot2::scale_colour_continuous  [from_version 3.5.99 << current 4.0.5 (>= 1 major version(s) behind)]
+#>   ggplot2::theme  [from_version 3.4.99 << current 4.0.5 (>= 1 major version(s) behind)]
 #>   readr::read_csv  [from_version 1.4.99 << current 2.2.0 (>= 1 major version(s) behind)]
 #>   readr::read_tsv  [from_version 1.4.99 << current 2.2.0 (>= 1 major version(s) behind)]
-#>   survival::survfit  [from_version 2.99.99 << current 3.8-6 (>= 1 major version(s) behind)]
 #>   tibble::tibble  [from_version 2.1.99 << current 3.3.1 (>= 1 major version(s) behind)]
 #>   tidyr::nest  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
 #>   tidyr::pivot_wider  [from_version 0.8.99 << current 1.3.2 (>= 1 major version(s) behind)]
@@ -306,19 +333,51 @@ report[report$status != "ok", ]
 #> 
 #> -- reproducr database staleness report --
 #> 
-#>   STALE CEILING:         2
-#>   STALE FLOOR:           15
+#>   STALE CEILING:         10
+#>   STALE FLOOR:           11
 #>   OK:                    0
 #>   UNKNOWN:               0
 #> 
 #> Stale ceiling entries (to_version below current release):
 #> 
 #>   [STALE CEILING] MatchIt::match.data
-#>     to_version=4.4.9 | current=4.7.2
+#>     to_version=4.4.9 | current=4.8.2
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] MatchIt::matchit
+#>     to_version=4.7.9 | current=4.8.2
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] cobalt::bal.tab
+#>     to_version=4.6.9 | current=5.1.0
 #>     Action: extend to_version or close entry.
 #> 
 #>   [STALE CEILING] ggplot2::geom_sf
-#>     to_version=3.4.9 | current=4.0.3
+#>     to_version=3.4.9 | current=4.0.5
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] purrr::map2
+#>     to_version=1.2.9 | current=1.3.0
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] purrr::map_df
+#>     to_version=1.2.9 | current=1.3.0
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] purrr::pmap
+#>     to_version=1.2.9 | current=1.3.0
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] rstan::stan
+#>     to_version=2.32.9 | current=2.39.1
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] survival::coxph
+#>     to_version=3.8.9 | current=3.8-13
+#>     Action: extend to_version or close entry.
+#> 
+#>   [STALE CEILING] survival::survfit
+#>     to_version=3.8.9 | current=3.8-13
 #>     Action: extend to_version or close entry.
 #> 
 #> Stale floor entries (from_version too old -- window too wide):
@@ -328,31 +387,19 @@ report[report$status != "ok", ]
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] dplyr::select
-#>     from_version=0.8.99 | current=1.2.1
+#>     from_version=0.9.99 | current=1.2.1
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] ggplot2::geom_histogram
-#>     from_version=3.5.99 | current=4.0.3
+#>     from_version=3.5.99 | current=4.0.5
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] ggplot2::scale_colour_continuous
-#>     from_version=3.5.99 | current=4.0.3
+#>     from_version=3.5.99 | current=4.0.5
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] ggplot2::theme
-#>     from_version=3.4.99 | current=4.0.3
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] purrr::map2
-#>     from_version=0.3.99 | current=1.2.2
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] purrr::map_df
-#>     from_version=0.3.99 | current=1.2.2
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] purrr::pmap
-#>     from_version=0.3.99 | current=1.2.2
+#>     from_version=3.4.99 | current=4.0.5
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] readr::read_csv
@@ -361,10 +408,6 @@ report[report$status != "ok", ]
 #> 
 #>   [STALE FLOOR] readr::read_tsv
 #>     from_version=1.4.99 | current=2.2.0
-#>     Action: raise from_version or close entry.
-#> 
-#>   [STALE FLOOR] survival::survfit
-#>     from_version=2.99.99 | current=3.8-6
 #>     Action: raise from_version or close entry.
 #> 
 #>   [STALE FLOOR] tibble::tibble

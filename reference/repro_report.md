@@ -98,9 +98,9 @@ risks <- risk_score(report)
 repro_report(report, risks, format = "text", style = "minimal")
 #> reproducr audit report
 #> 
-#> - Generated: 2026-06-20 19:29
-#> - R version: 4.6.0
-#> - Platform: Linux 6.17.0-1018-azure
+#> - Generated: 2026-12-16 20:34
+#> - R version: 4.6.2
+#> - Platform: Linux 7.0.0-1024-azure
 #> - Files scanned: 1
 #> - Packages found: 2
 #> - Qualified calls: 2
@@ -114,8 +114,8 @@ repro_report(report, risks, format = "text", style = "minimal")
 cat(repro_report(report, risks, format = "text", style = "academic"))
 #> Methods paragraph (reproducr)
 #> 
-#> All analyses were conducted in R (version 4.6.0) on Linux 6.17.0-1018-azure. The following packages were used: dplyr, stats (v4.6.0). Reproducibility auditing (reproducr) identified no risks. The full audit report and certification records are available in the supplementary materials.
+#> All analyses were conducted in R (version 4.6.2) on Linux 7.0.0-1024-azure. The following packages were used: dplyr, stats (v4.6.2). Reproducibility auditing (reproducr) identified no risks. The full audit report and certification records are available in the supplementary materials.
 #> # Methods paragraph (reproducr)
 #> 
-#> All analyses were conducted in R (version 4.6.0) on Linux 6.17.0-1018-azure. The following packages were used: dplyr, stats (v4.6.0). Reproducibility auditing (reproducr) identified no risks. The full audit report and certification records are available in the supplementary materials.
+#> All analyses were conducted in R (version 4.6.2) on Linux 7.0.0-1024-azure. The following packages were used: dplyr, stats (v4.6.2). Reproducibility auditing (reproducr) identified no risks. The full audit report and certification records are available in the supplementary materials.
 ```

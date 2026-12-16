@@ -20,9 +20,9 @@ certify(outputs, tag, script = NULL, file = ".reproducr")
 - outputs:
 
   A fully named list of R objects to certify. Each element is hashed
-  using SHA-256 (or a base-R fallback if `digest` is not available).
-  Common choices: `coef(model)`, `summary(model)$r.squared`, a results
-  `data.frame`, or any key scalar.
+  using SHA-256 (via the `digest` package). Common choices:
+  `coef(model)`, `summary(model)$r.squared`, a results `data.frame`, or
+  any key scalar.
 
 - tag:
 
@@ -86,12 +86,12 @@ certify(
   script = "analysis.R",
   file = cert_file
 )
-#> reproducr: certified 3 output(s) [2026-06-20] under tag 'baseline-v1'
+#> reproducr: certified 3 output(s) [2026-12-16] under tag 'baseline-v1'
 
 # See what is stored
 list_certs(file = cert_file)
-#>           tag                timestamp r_version                      os
-#> 1 baseline-v1 2026-06-20T19:29:03+0000     4.6.0 Linux 6.17.0-1018-azure
+#>           tag                timestamp r_version                     os
+#> 1 baseline-v1 2026-12-16T20:34:28+0000     4.6.2 Linux 7.0.0-1024-azure
 #>   n_outputs     script
 #> 1         3 analysis.R
 ```

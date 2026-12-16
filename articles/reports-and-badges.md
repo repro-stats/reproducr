@@ -42,9 +42,9 @@ clean_risks <- risk_score(clean_report)
 cat(repro_report(clean_report, clean_risks, format = "text", style = "minimal"))
 #> reproducr audit report
 #> 
-#> - Generated: 2026-06-20 19:29
-#> - R version: 4.6.0
-#> - Platform: Linux 6.17.0-1018-azure
+#> - Generated: 2026-12-16 20:34
+#> - R version: 4.6.2
+#> - Platform: Linux 7.0.0-1024-azure
 #> - Files scanned: 1
 #> - Packages found: 0
 #> - Qualified calls: 0
@@ -55,9 +55,9 @@ cat(repro_report(clean_report, clean_risks, format = "text", style = "minimal"))
 #> > REPRODUCIBLE: No significant risks detected.
 #> # reproducr audit report
 #> 
-#> - **Generated:** 2026-06-20 19:29
-#> - **R version:** 4.6.0
-#> - **Platform:** Linux 6.17.0-1018-azure
+#> - **Generated:** 2026-12-16 20:34
+#> - **R version:** 4.6.2
+#> - **Platform:** Linux 7.0.0-1024-azure
 #> - **Files scanned:** 1
 #> - **Packages found:** 0
 #> - **Qualified calls:** 0
@@ -81,9 +81,9 @@ quick console review.
 cat(repro_report(report, risks, format = "text", style = "minimal"))
 #> reproducr audit report
 #> 
-#> - Generated: 2026-06-20 19:29
-#> - R version: 4.6.0
-#> - Platform: Linux 6.17.0-1018-azure
+#> - Generated: 2026-12-16 20:34
+#> - R version: 4.6.2
+#> - Platform: Linux 7.0.0-1024-azure
 #> - Files scanned: 1
 #> - Packages found: 3
 #> - Qualified calls: 5
@@ -96,15 +96,15 @@ cat(repro_report(report, risks, format = "text", style = "minimal"))
 #> ## Risks
 #> 
 #> ### [LOW] base::sort
-#> - File: file1ba161a40fee.R, line 5
+#> - File: file1ae410ddf424.R, line 5
 #> - Check: locale_check
 #> - Details: sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE or LC_TIME settings.
 #> - Reference: <https://stat.ethz.ch/R-manual/R-devel/library/base/html/locales.html>
 #> # reproducr audit report
 #> 
-#> - **Generated:** 2026-06-20 19:29
-#> - **R version:** 4.6.0
-#> - **Platform:** Linux 6.17.0-1018-azure
+#> - **Generated:** 2026-12-16 20:34
+#> - **R version:** 4.6.2
+#> - **Platform:** Linux 7.0.0-1024-azure
 #> - **Files scanned:** 1
 #> - **Packages found:** 3
 #> - **Qualified calls:** 5
@@ -117,7 +117,7 @@ cat(repro_report(report, risks, format = "text", style = "minimal"))
 #> ## Risks
 #> 
 #> ### [LOW] `base::sort`
-#> - **File:** file1ba161a40fee.R, line 5
+#> - **File:** file1ae410ddf424.R, line 5
 #> - **Check:** locale_check
 #> - **Details:** sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE or LC_TIME settings.
 #> - **Reference:** <https://stat.ethz.ch/R-manual/R-devel/library/base/html/locales.html>
@@ -140,9 +140,9 @@ cat(repro_report(report, risks,
 ))
 #> reproducr audit report
 #> 
-#> - Generated: 2026-06-20 19:29
-#> - R version: 4.6.0
-#> - Platform: Linux 6.17.0-1018-azure
+#> - Generated: 2026-12-16 20:34
+#> - R version: 4.6.2
+#> - Platform: Linux 7.0.0-1024-azure
 #> - Files scanned: 1
 #> - Packages found: 3
 #> - Qualified calls: 5
@@ -155,7 +155,7 @@ cat(repro_report(report, risks,
 #> ## Risks
 #> 
 #> ### [LOW] base::sort
-#> - File: file1ba161a40fee.R, line 5
+#> - File: file1ae410ddf424.R, line 5
 #> - Check: locale_check
 #> - Details: sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE or LC_TIME settings.
 #> - Reference: <https://stat.ethz.ch/R-manual/R-devel/library/base/html/locales.html>
@@ -165,9 +165,9 @@ cat(repro_report(report, risks,
 #> - OK coefs
 #> # reproducr audit report
 #> 
-#> - **Generated:** 2026-06-20 19:29
-#> - **R version:** 4.6.0
-#> - **Platform:** Linux 6.17.0-1018-azure
+#> - **Generated:** 2026-12-16 20:34
+#> - **R version:** 4.6.2
+#> - **Platform:** Linux 7.0.0-1024-azure
 #> - **Files scanned:** 1
 #> - **Packages found:** 3
 #> - **Qualified calls:** 5
@@ -180,7 +180,7 @@ cat(repro_report(report, risks,
 #> ## Risks
 #> 
 #> ### [LOW] `base::sort`
-#> - **File:** file1ba161a40fee.R, line 5
+#> - **File:** file1ae410ddf424.R, line 5
 #> - **Check:** locale_check
 #> - **Details:** sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE or LC_TIME settings.
 #> - **Reference:** <https://stat.ethz.ch/R-manual/R-devel/library/base/html/locales.html>
@@ -204,10 +204,10 @@ findings.
 cat(repro_report(report, risks, format = "text", style = "academic"))
 #> Methods paragraph (reproducr)
 #> 
-#> All analyses were conducted in R (version 4.6.0) on Linux 6.17.0-1018-azure. The following packages were used: dplyr, stats (v4.6.0), base (v4.6.0). Reproducibility auditing (reproducr) identified 1 potential concern(s) (0 high, 0 medium severity) relating to known behavioural changes in package APIs across versions. The full audit report and certification records are available in the supplementary materials.
+#> All analyses were conducted in R (version 4.6.2) on Linux 7.0.0-1024-azure. The following packages were used: dplyr, stats (v4.6.2), base (v4.6.2). Reproducibility auditing (reproducr) identified 1 potential concern(s) (0 high, 0 medium severity) relating to known behavioural changes in package APIs across versions. The full audit report and certification records are available in the supplementary materials.
 #> # Methods paragraph (reproducr)
 #> 
-#> All analyses were conducted in R (version 4.6.0) on Linux 6.17.0-1018-azure. The following packages were used: dplyr, stats (v4.6.0), base (v4.6.0). Reproducibility auditing (reproducr) identified 1 potential concern(s) (0 high, 0 medium severity) relating to known behavioural changes in package APIs across versions. The full audit report and certification records are available in the supplementary materials.
+#> All analyses were conducted in R (version 4.6.2) on Linux 7.0.0-1024-azure. The following packages were used: dplyr, stats (v4.6.2), base (v4.6.2). Reproducibility auditing (reproducr) identified 1 potential concern(s) (0 high, 0 medium severity) relating to known behavioural changes in package APIs across versions. The full audit report and certification records are available in the supplementary materials.
 ```
 
 This is intentionally a single prose paragraph so it can be pasted
@@ -245,7 +245,7 @@ cat(repro_report(report, risks,
 #> | Field | Value |
 #> |---|---|
 #> | Document version | 1.0 |
-#> | Date | 2026-06-20 |
+#> | Date | 2026-12-16 |
 #> | Generated by | reproducr R package |
 #> | Verdict | REPRODUCIBLE: No significant risks detected. |
 #> 
@@ -253,30 +253,30 @@ cat(repro_report(report, risks,
 #> 
 #> | Property | Value |
 #> |---|---|
-#> | R version | 4.6.0 |
+#> | R version | 4.6.2 |
 #> | Platform | x86_64-pc-linux-gnu |
-#> | OS | Linux 6.17.0-1018-azure |
+#> | OS | Linux 7.0.0-1024-azure |
 #> | Locale | LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C |
 #> | Timezone | UTC |
 #> | Package versions from | installed library |
 #> 
 #> ## 2. Files audited
 #> 
-#> - /tmp/Rtmp0dtA5F/file1ba161a40fee.R
+#> - /tmp/Rtmpyr4jJ3/file1ae410ddf424.R
 #> 
 #> ## 3. Package inventory
 #> 
 #> | Package | Version |
 #> |---|---|
 #> | dplyr | unknown |
-#> | stats | 4.6.0 |
-#> | base | 4.6.0 |
+#> | stats | 4.6.2 |
+#> | base | 4.6.2 |
 #> 
 #> ## 4. Risk register
 #> 
 #> | # | Call | Severity | File | Check | Description |
 #> |---|---|---|---|---|---|
-#> | 1 | base::sort | LOW | file1ba161a40fee.R:5 | locale_check | sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE ... |
+#> | 1 | base::sort | LOW | file1ae410ddf424.R:5 | locale_check | sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE ... |
 #> 
 #> ## 5. Drift assessment
 #> 
@@ -295,7 +295,7 @@ cat(repro_report(report, risks,
 #> | Field | Value |
 #> |---|---|
 #> | Document version | 1.0 |
-#> | Date | 2026-06-20 |
+#> | Date | 2026-12-16 |
 #> | Generated by | reproducr R package |
 #> | Verdict | **REPRODUCIBLE: No significant risks detected.** |
 #> 
@@ -303,30 +303,30 @@ cat(repro_report(report, risks,
 #> 
 #> | Property | Value |
 #> |---|---|
-#> | R version | 4.6.0 |
+#> | R version | 4.6.2 |
 #> | Platform | x86_64-pc-linux-gnu |
-#> | OS | Linux 6.17.0-1018-azure |
+#> | OS | Linux 7.0.0-1024-azure |
 #> | Locale | LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C |
 #> | Timezone | UTC |
 #> | Package versions from | installed library |
 #> 
 #> ## 2. Files audited
 #> 
-#> - `/tmp/Rtmp0dtA5F/file1ba161a40fee.R`
+#> - `/tmp/Rtmpyr4jJ3/file1ae410ddf424.R`
 #> 
 #> ## 3. Package inventory
 #> 
 #> | Package | Version |
 #> |---|---|
 #> | dplyr | unknown |
-#> | stats | 4.6.0 |
-#> | base | 4.6.0 |
+#> | stats | 4.6.2 |
+#> | base | 4.6.2 |
 #> 
 #> ## 4. Risk register
 #> 
 #> | # | Call | Severity | File | Check | Description |
 #> |---|---|---|---|---|---|
-#> | 1 | `base::sort` | **LOW** | file1ba161a40fee.R:5 | locale_check | sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE ... |
+#> | 1 | `base::sort` | **LOW** | file1ae410ddf424.R:5 | locale_check | sort() output is locale-sensitive. Current locale: C.UTF-8. Results may differ on machines with different LC_COLLATE ... |
 #> 
 #> ## 5. Drift assessment
 #> 
@@ -372,7 +372,7 @@ repro_report(report, risks,
   style       = "minimal",
   output_file = md_file
 )
-#> reproducr: report written to '/tmp/Rtmp0dtA5F/file1ba168b357a7.md'
+#> reproducr: report written to '/tmp/Rtmpyr4jJ3/file1ae4502f81af.md'
 
 # Inspect the raw Markdown
 cat(readLines(md_file, warn = FALSE), sep = "\n")
@@ -387,7 +387,7 @@ repro_report(report, risks,
   style = "pharma",
   output_file = html_file
 )
-#> reproducr: report written to '/tmp/Rtmp0dtA5F/file1ba1492f05b1.html'
+#> reproducr: report written to '/tmp/Rtmpyr4jJ3/file1ae45285a9b5.html'
 
 # The file is self-contained — open it in a browser
 # browseURL(html_file)
@@ -473,7 +473,7 @@ writeLines(c(
 
 # Insert badge at the top
 repro_badge(report, risks, output = "README", readme_path = readme)
-#> reproducr: badge updated in '/tmp/Rtmp0dtA5F/file1ba14b8f14c1.md'
+#> reproducr: badge updated in '/tmp/Rtmpyr4jJ3/file1ae41a958299.md'
 
 # See the result
 cat(readLines(readme, warn = FALSE), sep = "\n")
@@ -507,60 +507,38 @@ with any text editor or `grep`.
 
 ## Full CI pipeline
 
-The recommended CI pattern updates the badge automatically on every
-push:
+[`use_repro_workflow()`](https://repro-stats.github.io/reproducr/reference/use_repro_workflow.md)
+adds an audit workflow to your project and a badge to your README. It
+writes `.github/workflows/reproducr-audit.yml` and, if the README has no
+reproducibility badge yet, inserts a placeholder that the workflow keeps
+up to date:
 
-``` yaml
-name: Reproducibility audit
+``` r
 
-on:
-  push:
-    branches: [main, master]
-  schedule:
-    - cron: '0 6 * * 1'   # Weekly on Monday at 06:00 UTC
+# Audit a script and keep the badge current:
+use_repro_workflow(script = "analysis.R")
 
-jobs:
-  audit:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+# Also certify and drift-check a list of key results created by the script:
+use_repro_workflow(script = "analysis.R", outputs = "OUTPUTS")
 
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          r-version: 'release'
-          use-public-rspm: true
-
-      - name: Install reproducr
-        run: Rscript -e "install.packages('.', repos = NULL, type = 'source')"
-
-      - name: Run reproducibility audit
-        run: |
-          Rscript -e "
-            library(reproducr)
-            report <- audit_script('vignettes/', renv = FALSE, verbose = FALSE)
-            risks  <- risk_score(report)
-            repro_badge(report, risks, output = 'README')
-            n_high <- sum(risks\$risk == 'high', na.rm = TRUE)
-            if (n_high > 0) {
-              message(n_high, ' high-severity reproducibility risk(s) detected.')
-            }
-          "
-
-      - name: Commit updated badge
-        if: github.event_name == 'push'
-        run: |
-          git config user.name  'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add README.md
-          git diff --staged --quiet || \
-            git commit -m 'chore: update reproducibility badge [skip ci]'
-          git push
+# Choose your own schedule (cron, UTC): monthly instead of the weekly default,
+# or schedule = NULL to run only on push and manually:
+use_repro_workflow(script = "analysis.R", schedule = "0 4 1 * *")
 ```
+
+Commit and push the generated file. On every push to `main` and, by
+default, once a week (so that package or environment changes are caught
+even when your code has not changed), the workflow audits your script,
+scores the risks, rewrites the badge, and commits `README.md` (plus
+`.reproducr.rds` if you passed `outputs`). Three details make it safe
+for long-lived projects:
+
+- If the project has an `renv.lock`, CI uses the R version the lockfile
+  records (`r-version: 'renv'`) and restores the locked packages, so
+  locked source packages do not fail to compile on a newer R.
+- The runner image is pinned (`ubuntu-24.04`).
+- If the run fails, a final step sets the badge to *failing*, so a stale
+  green badge never hides a broken audit.
 
 The workflow template is also available as a file inside the package:
 

@@ -28,10 +28,13 @@ summary(object, ...)
 
 - renv:
 
-  `logical(1)`. If `TRUE` and a `renv.lock` file exists in the current
-  working directory, package versions are read from the lockfile rather
-  than the currently installed library. Useful for stable version
-  reporting in CI environments. Default `TRUE`.
+  `logical(1)`. If `TRUE` and a `renv.lock` file is found, package
+  versions are read from the lockfile rather than the currently
+  installed library. The lockfile is searched for starting in the
+  directory of the audited script (or the audited directory) and walking
+  up through its parent directories, then, failing that, from the
+  working directory. Useful for stable version reporting in CI
+  environments. Default `TRUE`.
 
 - verbose:
 
@@ -114,13 +117,13 @@ writeLines(c(
 report <- audit_script(script, renv = FALSE, verbose = FALSE)
 print(report)
 #> 
-#> -- reproducr audit report [2026-06-20 19:29] --
+#> -- reproducr audit report [2026-12-16 20:34] --
 #> 
 #>   Files scanned:     1
 #>   Packages found:    2
 #>   Calls detected:    3
-#>   R version:         4.6.0
-#>   Platform:          Linux 6.17.0-1018-azure
+#>   R version:         4.6.2
+#>   Platform:          Linux 7.0.0-1024-azure
 #>   Versions from:     installed library
 #> 
 #>   Next step: risks <- risk_score(report)
@@ -129,7 +132,7 @@ print(report)
 # See the detected calls as a data frame
 report$calls
 #>                                 file line   pkg        fn pkg_version
-#> 1 /tmp/RtmplSR89N/file197571ce1ab5.R    2 dplyr    filter        <NA>
-#> 2 /tmp/RtmplSR89N/file197571ce1ab5.R    3 dplyr summarise        <NA>
-#> 3 /tmp/RtmplSR89N/file197571ce1ab5.R    4 stats     rnorm       4.6.0
+#> 1 /tmp/RtmpH2fuD0/file18a57ce9247d.R    2 dplyr    filter        <NA>
+#> 2 /tmp/RtmpH2fuD0/file18a57ce9247d.R    3 dplyr summarise        <NA>
+#> 3 /tmp/RtmpH2fuD0/file18a57ce9247d.R    4 stats     rnorm       4.6.2
 ```

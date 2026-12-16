@@ -126,13 +126,13 @@ report <- audit_script(script, renv = FALSE, verbose = FALSE)
 # Environment fingerprint
 report$env
 #> $r_version
-#> [1] "4.6.0"
+#> [1] "4.6.2"
 #> 
 #> $r_platform
 #> [1] "x86_64-pc-linux-gnu"
 #> 
 #> $os
-#> [1] "Linux 6.17.0-1018-azure"
+#> [1] "Linux 7.0.0-1024-azure"
 #> 
 #> $locale
 #> [1] "LC_CTYPE=C.UTF-8;LC_NUMERIC=C;LC_TIME=C.UTF-8;LC_COLLATE=C.UTF-8;LC_MONETARY=C.UTF-8;LC_MESSAGES=C.UTF-8;LC_PAPER=C.UTF-8;LC_NAME=C;LC_ADDRESS=C;LC_TELEPHONE=C;LC_MEASUREMENT=C.UTF-8;LC_IDENTIFICATION=C"
@@ -142,7 +142,7 @@ report$env
 
 # Files scanned
 report$paths
-#> [1] "/tmp/RtmpLsdQvR/file1abe1594466f.R"
+#> [1] "/tmp/RtmpsIpRf7/file1a017b425b49.R"
 
 # Programmatic summary
 s <- summary(report)
@@ -391,7 +391,7 @@ risks[risks$check == "seed_check", ]
 #>   MEDIUM:    1
 #>   LOW:       0
 #> 
-#> [MEDIUM]  stats::rnorm  (line 2 in file1abe727198cd.R)
+#> [MEDIUM]  stats::rnorm  (line 2 in file1a014af41acb.R)
 #>          Check    : seed_check
 #>          Details  : rnorm() is stochastic but no set.seed() was found in the 50 lines
 #>                     above this call (line 2). Output will differ across runs without

@@ -27,3 +27,5 @@
   [`as.data.frame(`*`<risk_report>`*`)`](https://repro-stats.github.io/reproducr/reference/risk_score.md)
   [`` `[`( ``*`<risk_report>`*`)`](https://repro-stats.github.io/reproducr/reference/risk_score.md)
   : Score function calls for reproducibility risk
+- [`use_repro_workflow()`](https://repro-stats.github.io/reproducr/reference/use_repro_workflow.md)
+  : Add a reproducibility-audit GitHub Actions workflow to a project
