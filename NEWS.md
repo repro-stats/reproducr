@@ -1,3 +1,47 @@
+# reproducr 0.2.2
+
+* `check_drift()` now compares **data frames and lists** with tolerance, not
+  just numeric vectors. Data frames are compared column by column and lists
+  element by element (recursively): numeric columns use the tolerance, while
+  every other column type (character, factor, logical, dates, ...) must be
+  identical. The `note` for a drifted output names the offending column or
+  element (e.g. `in 'est'`, `in 'b$c'`). Previously any floating-point
+  wobble in a certified table was reported as drift.
+
+* `check_drift()`'s `tolerance` argument now accepts **per-output
+  tolerances**: a named numeric vector (or list), e.g.
+  `tolerance = c(hr = 1e-12, bootstrap_ci = 1e-4)`. Outputs not named use the
+  default, which is the single unnamed element if present
+  (`c(1e-8, bootstrap_ci = 1e-4)`) and `1e-10` otherwise. A tolerance of `0`
+  means exact matching for that output only. Invalid values (negative, `NA`,
+  non-numeric, duplicated names, more than one unnamed element) are rejected
+  with an informative error, and names matching no output give a warning.
+  A single number still applies to every output, as before.
+
+* **Bug fix:** `check_drift()` no longer lets `NA` values slip through the
+  tolerance comparison. Previously `max(abs(current - stored), na.rm = TRUE)`
+  ignored `NA`/`NaN` elements, so an output where a value had become `NA`
+  could be reported as `"ok"` (and an all-`NA` vector produced a `-Inf` delta
+  with a warning). Only elements that are finite in both the current and the
+  certified object now contribute to the delta; a change in length, names,
+  dimensions or other attributes, or in the pattern of `NA`/`NaN`/`Inf`
+  values, is always reported as `"drifted"`.
+
+* **Bug fix:** the hash used by `certify()` and `check_drift()` no longer has
+  a weak fallback. When `digest` was not installed, objects were "hashed" from
+  only their first 500 serialised bytes plus their length, so a change later in
+  a long vector or data frame could go undetected. `digest` is now in `Imports`
+  and all outputs are hashed with SHA-256 over the full object. Certification
+  files created without `digest` installed should be regenerated with
+  `certify()`.
+
+* **Bug fix:** `audit_script(renv = TRUE)` now looks for `renv.lock` starting
+  in the audited script's directory and walking up to parent directories (like
+  renv's own project discovery), instead of only in the working directory.
+  `audit_report$renv_used` is now `TRUE` only when versions were actually read
+  from a lockfile; previously it was `TRUE` whenever a lockfile existed, even if
+  it could not be parsed and the installed library was used instead.
+
 # reproducr 0.2.1
 
 * `certify()` now stores raw output values alongside hashes in the

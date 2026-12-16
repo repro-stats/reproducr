@@ -10,26 +10,16 @@ NULL
 
 #' Hash an R object to a stable string
 #'
-#' Uses `digest::digest()` when available (SHA-256), falling back to a
-#' serialise-based approach that only requires base R. The fallback is weaker
-#' (not cryptographic) but sufficient for change detection.
+#' Uses `digest::digest()` (SHA-256) over the full serialised object. `digest`
+#' is a hard dependency (Imports): a weaker, partial-content fallback was
+#' removed in 0.2.1 because it could miss changes beyond the first few hundred
+#' bytes of a serialised object, silently reporting "no drift".
 #'
 #' @param obj Any R object.
 #' @return A character string representing the hash.
 #' @noRd
 .hash_object <- function(obj) {
-  if (requireNamespace("digest", quietly = TRUE)) {
-    digest::digest(obj, algo = "sha256")
-  } else {
-    raw_bytes <- serialize(obj, connection = NULL)
-    paste0(
-      format(sum(as.integer(raw_bytes[1:min(500L, length(raw_bytes))]) %% 2147483647L),
-        scientific = FALSE
-      ),
-      "-",
-      length(raw_bytes)
-    )
-  }
+  digest::digest(obj, algo = "sha256")
 }
 
 # ---- certification file I/O -------------------------------------------------
@@ -79,10 +69,43 @@ NULL
 
 # ---- renv integration -------------------------------------------------------
 
-#' Check whether an renv.lock file is present
+#' Check whether an renv.lock file is present in `root`
 #' @noRd
 .renv_lock_exists <- function(root = getwd()) {
   file.exists(file.path(root, "renv.lock"))
+}
+
+#' Locate the renv.lock governing a script or directory
+#'
+#' Walks upwards from `start` (the audited script's directory) looking for
+#' `renv.lock`, the same way renv discovers a project root. If none is found
+#' above `start`, the same search is repeated from the working directory.
+#'
+#' @param start Path to a file or directory.
+#' @return The path to `renv.lock`, or `NULL` if none is found.
+#' @noRd
+.find_renv_lock <- function(start = getwd()) {
+  .search_up <- function(from) {
+    d <- tryCatch(normalizePath(from, mustWork = TRUE), error = function(e) NULL)
+    if (is.null(d)) {
+      return(NULL)
+    }
+    if (!dir.exists(d)) d <- dirname(d)
+    repeat {
+      candidate <- file.path(d, "renv.lock")
+      if (file.exists(candidate)) {
+        return(candidate)
+      }
+      parent <- dirname(d)
+      if (identical(parent, d)) {
+        return(NULL)
+      }
+      d <- parent
+    }
+  }
+  found <- .search_up(start)
+  if (is.null(found)) found <- .search_up(getwd())
+  found
 }
 
 #' Parse renv.lock and return a named list of pkg -> version
@@ -162,17 +185,24 @@ NULL
 }
 
 #' Resolve package versions: renv.lock if available, else installed library
+#'
+#' The returned list carries a `"source"` attribute, either `"renv.lock"` or
+#' `"installed"`, recording where the versions actually came from.
+#' @param root Directory (or file) to start the `renv.lock` search from.
 #' @noRd
-.resolve_pkg_versions <- function(use_renv = TRUE, verbose = TRUE) {
-  if (use_renv && .renv_lock_exists()) {
-    versions <- tryCatch(.parse_renv_lock(), error = function(e) list())
+.resolve_pkg_versions <- function(use_renv = TRUE, verbose = TRUE,
+                                  root = getwd()) {
+  lock_path <- if (use_renv) .find_renv_lock(root) else NULL
+  if (!is.null(lock_path)) {
+    versions <- tryCatch(.parse_renv_lock(lock_path), error = function(e) list())
     if (length(versions) > 0) {
       if (verbose) {
         message(
-          "reproducr: reading package versions from renv.lock (",
+          "reproducr: reading package versions from ", lock_path, " (",
           length(versions), " packages)"
         )
       }
+      attr(versions, "source") <- "renv.lock"
       return(versions)
     }
     if (verbose) {
@@ -208,6 +238,7 @@ NULL
       " installed packages"
     )
   }
+  attr(versions, "source") <- "installed"
   versions
 }
 

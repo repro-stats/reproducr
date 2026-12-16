@@ -1,28 +1,71 @@
-# ---- .hash_object(): base-R fallback (lines 24-31) -------------------------
+# ---- .hash_object() ---------------------------------------------------------
 
-test_that(".hash_object() base-R fallback produces a stable non-empty string", {
-  local_mocked_bindings(
-    requireNamespace = function(pkg, ...) {
-      if (pkg == "digest") FALSE else base::requireNamespace(pkg, ...)
-    },
-    .package = "base"
-  )
+test_that(".hash_object() produces a stable SHA-256 string", {
   result <- reproducr:::.hash_object(42L)
   expect_type(result, "character")
-  expect_true(grepl("-", result, fixed = TRUE))
+  expect_match(result, "^[0-9a-f]{64}$")
   expect_identical(reproducr:::.hash_object(42L), result)
 })
 
-test_that(".hash_object() base-R fallback differs for different objects", {
-  local_mocked_bindings(
-    requireNamespace = function(pkg, ...) {
-      if (pkg == "digest") FALSE else base::requireNamespace(pkg, ...)
-    },
-    .package = "base"
-  )
+test_that(".hash_object() differs for different objects", {
   expect_false(
     identical(reproducr:::.hash_object(1L), reproducr:::.hash_object(2L))
   )
+})
+
+test_that(".hash_object() detects a change late in a long object", {
+  # Regression test: the old base-R fallback hashed only the first 500
+  # serialised bytes plus the length, so a same-length change beyond that
+  # point was invisible.
+  x <- seq_len(1000) + 0.5
+  y <- x
+  y[1000] <- y[1000] + 1
+  expect_false(
+    identical(reproducr:::.hash_object(x), reproducr:::.hash_object(y))
+  )
+})
+
+# ---- .find_renv_lock() ------------------------------------------------------
+
+test_that(".find_renv_lock() finds a lockfile in the starting directory", {
+  d <- withr::local_tempdir()
+  writeLines("{}", file.path(d, "renv.lock"))
+  expect_equal(
+    normalizePath(reproducr:::.find_renv_lock(d)),
+    normalizePath(file.path(d, "renv.lock"))
+  )
+})
+
+test_that(".find_renv_lock() walks up from a nested script to the project root", {
+  d <- withr::local_tempdir()
+  writeLines("{}", file.path(d, "renv.lock"))
+  nested <- file.path(d, "analysis", "scripts")
+  dir.create(nested, recursive = TRUE)
+  script <- file.path(nested, "model.R")
+  writeLines("x <- 1", script)
+
+  expect_equal(
+    normalizePath(reproducr:::.find_renv_lock(script)),
+    normalizePath(file.path(d, "renv.lock"))
+  )
+})
+
+test_that(".find_renv_lock() falls back to the working directory", {
+  proj <- withr::local_tempdir()
+  writeLines("{}", file.path(proj, "renv.lock"))
+  elsewhere <- withr::local_tempdir()
+  withr::local_dir(proj)
+
+  expect_equal(
+    normalizePath(reproducr:::.find_renv_lock(elsewhere)),
+    normalizePath(file.path(proj, "renv.lock"))
+  )
+})
+
+test_that(".find_renv_lock() returns NULL for a non-existent path with no lock", {
+  d <- withr::local_tempdir()
+  withr::local_dir(d)
+  expect_null(reproducr:::.find_renv_lock(file.path(d, "does-not-exist")))
 })
 
 # ---- .parse_renv_lock(): all paths (lines 131-161) -------------------------
@@ -129,6 +172,27 @@ test_that(".resolve_pkg_versions() emits verbose message for renv fallback", {
   )
 })
 
+test_that(".resolve_pkg_versions() reads the lockfile from `root` and tags the source", {
+  proj <- withr::local_tempdir()
+  writeLines(
+    '{"R":{"Version":"4.3.0"},"Packages":{"dplyr":{"Package":"dplyr","Version":"1.1.0"}}}',
+    file.path(proj, "renv.lock")
+  )
+  other <- withr::local_tempdir()
+  withr::local_dir(other) # working directory has no lockfile
+
+  result <- reproducr:::.resolve_pkg_versions(
+    use_renv = TRUE, verbose = FALSE, root = proj
+  )
+  expect_equal(result[["dplyr"]], "1.1.0")
+  expect_identical(attr(result, "source"), "renv.lock")
+})
+
+test_that(".resolve_pkg_versions() tags the source as installed when no lock is used", {
+  result <- reproducr:::.resolve_pkg_versions(use_renv = FALSE, verbose = FALSE)
+  expect_identical(attr(result, "source"), "installed")
+})
+
 test_that(".resolve_pkg_versions() uses installed library when use_renv = FALSE", {
   result <- reproducr:::.resolve_pkg_versions(use_renv = FALSE, verbose = FALSE)
   expect_type(result, "list")
@@ -139,11 +203,13 @@ test_that(".resolve_pkg_versions() uses installed library when use_renv = FALSE"
 # ---- .get_os(): Sys.info() failure fallback (line 240) ---------------------
 
 test_that(".get_os() falls back to .Platform$OS.type when Sys.info() errors", {
-  local_mocked_bindings(
+  # Keep the mock scoped to the call itself: testthat's own expectation
+  # machinery may call Sys.info() while reporting, which must not see the mock.
+  result <- testthat::with_mocked_bindings(
+    reproducr:::.get_os(),
     Sys.info = function() stop("mocked Sys.info error"),
     .package = "base"
   )
-  result <- reproducr:::.get_os()
   expect_type(result, "character")
   expect_true(nchar(result) > 0L)
   expect_equal(result, .Platform$OS.type)
