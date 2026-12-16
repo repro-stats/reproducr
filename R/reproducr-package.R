@@ -47,6 +47,7 @@
 #' | [reproducr::list_certs()] | List all certifications in a `.reproducr` file |
 #' | [reproducr::repro_report()] | Render a human-readable audit report |
 #' | [reproducr::repro_badge()] | Generate a reproducibility status badge |
+#' | [reproducr::use_repro_workflow()] | Add an audit workflow and badge to a project |
 #' | [reproducr::check_db_staleness()] | Check database entries against current CRAN versions |
 #'
 #' @section The breaking-changes database:

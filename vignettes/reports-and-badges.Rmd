@@ -282,59 +282,35 @@ any text editor or `grep`.
 
 ## Full CI pipeline
 
-The recommended CI pattern updates the badge automatically on every push:
+`use_repro_workflow()` adds an audit workflow to your project and a badge to
+your README. It writes `.github/workflows/reproducr-audit.yml` and, if the
+README has no reproducibility badge yet, inserts a placeholder that the workflow
+keeps up to date:
 
-```yaml
-name: Reproducibility audit
+```{r use-workflow, eval = FALSE}
+# Audit a script and keep the badge current:
+use_repro_workflow(script = "analysis.R")
 
-on:
-  push:
-    branches: [main, master]
-  schedule:
-    - cron: '0 6 * * 1'   # Weekly on Monday at 06:00 UTC
+# Also certify and drift-check a list of key results created by the script:
+use_repro_workflow(script = "analysis.R", outputs = "OUTPUTS")
 
-jobs:
-  audit:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          r-version: 'release'
-          use-public-rspm: true
-
-      - name: Install reproducr
-        run: Rscript -e "install.packages('.', repos = NULL, type = 'source')"
-
-      - name: Run reproducibility audit
-        run: |
-          Rscript -e "
-            library(reproducr)
-            report <- audit_script('vignettes/', renv = FALSE, verbose = FALSE)
-            risks  <- risk_score(report)
-            repro_badge(report, risks, output = 'README')
-            n_high <- sum(risks\$risk == 'high', na.rm = TRUE)
-            if (n_high > 0) {
-              message(n_high, ' high-severity reproducibility risk(s) detected.')
-            }
-          "
-
-      - name: Commit updated badge
-        if: github.event_name == 'push'
-        run: |
-          git config user.name  'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add README.md
-          git diff --staged --quiet || \
-            git commit -m 'chore: update reproducibility badge [skip ci]'
-          git push
+# Choose your own schedule (cron, UTC): monthly instead of the weekly default,
+# or schedule = NULL to run only on push and manually:
+use_repro_workflow(script = "analysis.R", schedule = "0 4 1 * *")
 ```
+
+Commit and push the generated file. On every push to `main` and, by default,
+once a week (so that package or environment changes are caught even when your
+code has not changed), the workflow audits your script, scores the risks, rewrites the badge, and commits
+`README.md` (plus `.reproducr.rds` if you passed `outputs`). Three details make
+it safe for long-lived projects:
+
+- If the project has an `renv.lock`, CI uses the R version the lockfile records
+  (`r-version: 'renv'`) and restores the locked packages, so locked source
+  packages do not fail to compile on a newer R.
+- The runner image is pinned (`ubuntu-24.04`).
+- If the run fails, a final step sets the badge to *failing*, so a stale green
+  badge never hides a broken audit.
 
 The workflow template is also available as a file inside the package:
 

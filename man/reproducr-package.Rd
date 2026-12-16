@@ -50,6 +50,7 @@ repro_badge(report, risks, output = "README")
    \code{\link[=list_certs]{list_certs()}} \tab List all certifications in a \code{.reproducr} file \cr
    \code{\link[=repro_report]{repro_report()}} \tab Render a human-readable audit report \cr
    \code{\link[=repro_badge]{repro_badge()}} \tab Generate a reproducibility status badge \cr
+   \code{\link[=use_repro_workflow]{use_repro_workflow()}} \tab Add an audit workflow and badge to a project \cr
    \code{\link[=check_db_staleness]{check_db_staleness()}} \tab Check database entries against current CRAN versions \cr
 }
 }

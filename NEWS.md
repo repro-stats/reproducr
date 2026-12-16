@@ -1,5 +1,16 @@
 # reproducr 0.2.2
 
+* New `use_repro_workflow()` adds a ready-to-use reproducibility-audit GitHub
+  Actions workflow (`.github/workflows/reproducr-audit.yml`) to any project and
+  a badge to its `README.md`. It detects `renv.lock` (CI then uses the R
+  version the lockfile records), can optionally certify and drift-check a named
+  results object (`outputs = "OUTPUTS"`), runs weekly by default (change or
+  remove the schedule with `schedule =`), and sets the badge to *failing* if
+  the run fails. The bundled template
+  (`system.file("templates", "github_actions_audit.yml", package = "reproducr")`)
+  was rewritten: the previous version installed reproducr from `'.'` and
+  audited `vignettes/`, so it only worked inside this repository.
+
 * `check_drift()` now compares **data frames and lists** with tolerance, not
   just numeric vectors. Data frames are compared column by column and lists
   element by element (recursively): numeric columns use the tolerance, while

@@ -306,6 +306,24 @@ repro_report(report, risks, drift,
 - Checks for drift against the last certified run
 - Updates the reproducibility badge in your README
 
+To add this to your own project in one step:
+
+```r
+reproducr::use_repro_workflow(script = "analysis.R")
+
+# Also certify and drift-check a list of key results created by the script:
+reproducr::use_repro_workflow(script = "analysis.R", outputs = "OUTPUTS")
+
+# Runs weekly by default; choose another cron schedule, or NULL for push-only:
+reproducr::use_repro_workflow(script = "analysis.R", schedule = "0 4 1 * *")
+```
+
+This writes `.github/workflows/reproducr-audit.yml` and adds a reproducibility
+badge to your `README.md` if it has none. If the project has an `renv.lock`, CI
+uses the R version it records and restores the locked packages. Commit and push
+the workflow, and the badge updates on the next run (and is set to *failing* if
+the run itself fails).
+
 Practical tips for regulated or `renv`-based projects:
 
 - **Match R to your lockfile.** Use `r-lib/actions/setup-r` with
