@@ -8,7 +8,7 @@ certify(outputs, tag, script = NULL, file = ".reproducr")
 }
 \arguments{
 \item{outputs}{A fully named list of R objects to certify. Each element is
-hashed using SHA-256 (or a base-R fallback if \code{digest} is not available).
+hashed using SHA-256 (via the \code{digest} package).
 Common choices: \code{coef(model)}, \code{summary(model)$r.squared}, a results
 \code{data.frame}, or any key scalar.}
 
