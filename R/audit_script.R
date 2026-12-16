@@ -10,10 +10,12 @@
 #'   a directory. When a directory is supplied, all R-ish source files are
 #'   scanned recursively, excluding `renv/` and `packrat/` subdirectories.
 #'   Defaults to `"."` (the current working directory).
-#' @param renv `logical(1)`. If `TRUE` and a `renv.lock` file exists in the
-#'   current working directory, package versions are read from the lockfile
-#'   rather than the currently installed library. Useful for stable version
-#'   reporting in CI environments. Default `TRUE`.
+#' @param renv `logical(1)`. If `TRUE` and a `renv.lock` file is found,
+#'   package versions are read from the lockfile rather than the currently
+#'   installed library. The lockfile is searched for starting in the directory
+#'   of the audited script (or the audited directory) and walking up through
+#'   its parent directories, then, failing that, from the working directory.
+#'   Useful for stable version reporting in CI environments. Default `TRUE`.
 #' @param verbose `logical(1)`. Whether to print progress messages.
 #'   Default `TRUE`.
 #'
@@ -84,7 +86,11 @@ audit_script <- function(path = ".", renv = TRUE, verbose = TRUE) {
     ))
   }
 
-  pkg_versions <- .resolve_pkg_versions(use_renv = renv, verbose = verbose)
+  # Look for renv.lock starting at the audited script/directory (walking up to
+  # the project root), not just the working directory.
+  pkg_versions <- .resolve_pkg_versions(
+    use_renv = renv, verbose = verbose, root = path
+  )
 
   all_calls <- do.call(
     rbind,
@@ -116,7 +122,8 @@ audit_script <- function(path = ".", renv = TRUE, verbose = TRUE) {
     list(
       calls     = all_calls,
       env       = env_info,
-      renv_used = isTRUE(renv) && .renv_lock_exists(),
+      renv_used = isTRUE(renv) &&
+        identical(attr(pkg_versions, "source"), "renv.lock"),
       timestamp = Sys.time(),
       paths     = files
     ),

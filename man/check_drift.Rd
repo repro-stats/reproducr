@@ -22,10 +22,15 @@ added certification.}
 \item{file}{\code{character(1)}. Base path of the certification store.
 Default \code{".reproducr"} (reads \code{.reproducr.rds}).}
 
-\item{tolerance}{\code{numeric(1)}. Numeric tolerance for element-wise comparison
-of numeric outputs whose hashes differ. Outputs whose maximum absolute
-difference is within \code{tolerance} are reported as \code{"ok"}. Set to \code{0} for
-exact hash matching only. Default \code{1e-10}.}
+\item{tolerance}{Non-negative numeric. Absolute tolerance for the numeric
+comparison of outputs whose hashes differ; outputs whose maximum absolute
+difference is within tolerance are reported as \code{"ok"}. Either a single
+number applied to every output, or a \strong{named} numeric vector (or list) of
+per-output tolerances, e.g. \code{c(hr = 1e-12, bootstrap_ci = 1e-4)}. Outputs
+not named in the vector use the default: the one unnamed element if there
+is exactly one (e.g. \code{c(1e-8, bootstrap_ci = 1e-4)}), otherwise \code{1e-10}.
+A tolerance of \code{0} means exact matching only for that output. Names that
+match no output trigger a warning. Default \code{1e-10}.}
 }
 \value{
 Invisibly returns a \code{data.frame} of class
@@ -39,12 +44,21 @@ stored certification. Reports which outputs are unchanged (\code{"ok"}), have
 changed (\code{"drifted"}), are present in the baseline but not supplied
 (\code{"missing"}), or are new outputs not in the baseline (\code{"new"}).
 
-For numeric outputs whose hashes differ, \code{check_drift()} falls back to an
-element-wise absolute difference comparison using \code{tolerance}. This makes
-drift detection robust to benign floating-point variation across platforms
-(e.g. Linux CI vs macOS local), while still catching genuine numerical
-changes. The fallback requires that the certification was created with
-\code{certify()} version >= 0.2.0, which stores raw values alongside hashes.
+For outputs whose hashes differ, \code{check_drift()} falls back to a
+structure-aware comparison using \code{tolerance}. Numeric vectors and matrices
+are compared element-wise by absolute difference. Data frames (and lists)
+are compared column by column (element by element): numeric columns use the
+tolerance, while every other column type (character, factor, logical, dates,
+...) must be identical. This makes drift detection robust to benign
+floating-point variation across platforms (e.g. Linux CI vs macOS local),
+while still catching genuine changes. The fallback requires that the
+certification was created with \code{certify()} version >= 0.2.1, which stores
+raw values alongside hashes.
+
+Changes in length (or number of rows), names, dimensions or other
+attributes, any change in the pattern of \code{NA}, \code{NaN} or \code{Inf} values, and
+any change in non-numeric content, are always reported as \code{"drifted"}
+regardless of \code{tolerance}.
 }
 \examples{
 cert_file <- tempfile()
@@ -62,6 +76,19 @@ print(result)
 model2 <- lm(mpg ~ hp, data = mtcars)
 check_drift(list(coefs = coef(model2)),
   against = "v1", file = cert_file
+)
+
+# Data frames and per-output tolerances
+cert_file2 <- tempfile()
+tab <- data.frame(arm = c("A", "B"), est = c(0.5, 0.25))
+certify(list(table = tab, hr = 0.582), tag = "v1", file = cert_file2)
+
+tab2 <- tab
+tab2$est <- tab2$est + 1e-6 # small numeric wobble
+check_drift(
+  list(table = tab2, hr = 0.582),
+  against = "v1", file = cert_file2,
+  tolerance = c(table = 1e-4, hr = 1e-12) # per-output tolerances
 )
 
 }

@@ -133,6 +133,34 @@ test_that("audit_script() captures environment fingerprint", {
   expect_true(!is.null(r$env$timezone))
 })
 
+test_that("audit_script() reads renv.lock from the script's project, not just the cwd", {
+  proj <- withr::local_tempdir()
+  writeLines(
+    '{"R":{"Version":"4.3.0"},"Packages":{"dplyr":{"Package":"dplyr","Version":"1.1.0"}}}',
+    file.path(proj, "renv.lock")
+  )
+  nested <- file.path(proj, "analysis")
+  dir.create(nested)
+  script <- file.path(nested, "model.R")
+  writeLines("x <- dplyr::filter(mtcars, cyl == 4)", script)
+
+  withr::local_dir(withr::local_tempdir()) # cwd has no renv.lock
+  r <- audit_script(script, renv = TRUE, verbose = FALSE)
+
+  expect_true(r$renv_used)
+  expect_equal(r$calls$pkg_version[r$calls$fn == "filter"], "1.1.0")
+})
+
+test_that("audit_script() renv_used is FALSE when the lockfile cannot be parsed", {
+  proj <- withr::local_tempdir()
+  writeLines('{"R":{"Version":"4.3.0"}}', file.path(proj, "renv.lock"))
+  script <- file.path(proj, "model.R")
+  writeLines("x <- stats::rnorm(1)", script)
+
+  r <- audit_script(script, renv = TRUE, verbose = FALSE)
+  expect_false(r$renv_used)
+})
+
 test_that("audit_script() returns renv_used = FALSE when renv = FALSE", {
   f <- write_script("x <- dplyr::filter(mtcars, cyl == 4)")
   on.exit(unlink(f))

@@ -18,10 +18,12 @@ a directory. When a directory is supplied, all R-ish source files are
 scanned recursively, excluding \verb{renv/} and \verb{packrat/} subdirectories.
 Defaults to \code{"."} (the current working directory).}
 
-\item{renv}{\code{logical(1)}. If \code{TRUE} and a \code{renv.lock} file exists in the
-current working directory, package versions are read from the lockfile
-rather than the currently installed library. Useful for stable version
-reporting in CI environments. Default \code{TRUE}.}
+\item{renv}{\code{logical(1)}. If \code{TRUE} and a \code{renv.lock} file is found,
+package versions are read from the lockfile rather than the currently
+installed library. The lockfile is searched for starting in the directory
+of the audited script (or the audited directory) and walking up through
+its parent directories, then, failing that, from the working directory.
+Useful for stable version reporting in CI environments. Default \code{TRUE}.}
 
 \item{verbose}{\code{logical(1)}. Whether to print progress messages.
 Default \code{TRUE}.}

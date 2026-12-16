@@ -9,7 +9,7 @@
 #' Think of `certify()` as a "signed receipt" for a completed analysis run.
 #'
 #' @param outputs A fully named list of R objects to certify. Each element is
-#'   hashed using SHA-256 (or a base-R fallback if `digest` is not available).
+#'   hashed using SHA-256 (via the `digest` package).
 #'   Common choices: `coef(model)`, `summary(model)$r.squared`, a results
 #'   `data.frame`, or any key scalar.
 #' @param tag `character(1)`. A human-readable label for this certification,
@@ -147,12 +147,21 @@ certify <- function(outputs, tag, script = NULL, file = ".reproducr") {
 #' changed (`"drifted"`), are present in the baseline but not supplied
 #' (`"missing"`), or are new outputs not in the baseline (`"new"`).
 #'
-#' For numeric outputs whose hashes differ, `check_drift()` falls back to an
-#' element-wise absolute difference comparison using `tolerance`. This makes
-#' drift detection robust to benign floating-point variation across platforms
-#' (e.g. Linux CI vs macOS local), while still catching genuine numerical
-#' changes. The fallback requires that the certification was created with
-#' `certify()` version >= 0.2.0, which stores raw values alongside hashes.
+#' For outputs whose hashes differ, `check_drift()` falls back to a
+#' structure-aware comparison using `tolerance`. Numeric vectors and matrices
+#' are compared element-wise by absolute difference. Data frames (and lists)
+#' are compared column by column (element by element): numeric columns use the
+#' tolerance, while every other column type (character, factor, logical, dates,
+#' ...) must be identical. This makes drift detection robust to benign
+#' floating-point variation across platforms (e.g. Linux CI vs macOS local),
+#' while still catching genuine changes. The fallback requires that the
+#' certification was created with `certify()` version >= 0.2.1, which stores
+#' raw values alongside hashes.
+#'
+#' Changes in length (or number of rows), names, dimensions or other
+#' attributes, any change in the pattern of `NA`, `NaN` or `Inf` values, and
+#' any change in non-numeric content, are always reported as `"drifted"`
+#' regardless of `tolerance`.
 #'
 #' @param outputs A fully named list of current R objects -- the same names used
 #'   in the [certify()] call being compared against.
@@ -161,10 +170,15 @@ certify <- function(outputs, tag, script = NULL, file = ".reproducr") {
 #'   added certification.
 #' @param file `character(1)`. Base path of the certification store.
 #'   Default `".reproducr"` (reads `.reproducr.rds`).
-#' @param tolerance `numeric(1)`. Numeric tolerance for element-wise comparison
-#'   of numeric outputs whose hashes differ. Outputs whose maximum absolute
-#'   difference is within `tolerance` are reported as `"ok"`. Set to `0` for
-#'   exact hash matching only. Default `1e-10`.
+#' @param tolerance Non-negative numeric. Absolute tolerance for the numeric
+#'   comparison of outputs whose hashes differ; outputs whose maximum absolute
+#'   difference is within tolerance are reported as `"ok"`. Either a single
+#'   number applied to every output, or a **named** numeric vector (or list) of
+#'   per-output tolerances, e.g. `c(hr = 1e-12, bootstrap_ci = 1e-4)`. Outputs
+#'   not named in the vector use the default: the one unnamed element if there
+#'   is exactly one (e.g. `c(1e-8, bootstrap_ci = 1e-4)`), otherwise `1e-10`.
+#'   A tolerance of `0` means exact matching only for that output. Names that
+#'   match no output trigger a warning. Default `1e-10`.
 #'
 #' @return Invisibly returns a `data.frame` of class
 #'   `c("drift_report", "data.frame")` with columns `output`, `status`
@@ -190,6 +204,19 @@ certify <- function(outputs, tag, script = NULL, file = ".reproducr") {
 #' model2 <- lm(mpg ~ hp, data = mtcars)
 #' check_drift(list(coefs = coef(model2)),
 #'   against = "v1", file = cert_file
+#' )
+#'
+#' # Data frames and per-output tolerances
+#' cert_file2 <- tempfile()
+#' tab <- data.frame(arm = c("A", "B"), est = c(0.5, 0.25))
+#' certify(list(table = tab, hr = 0.582), tag = "v1", file = cert_file2)
+#'
+#' tab2 <- tab
+#' tab2$est <- tab2$est + 1e-6 # small numeric wobble
+#' check_drift(
+#'   list(table = tab2, hr = 0.582),
+#'   against = "v1", file = cert_file2,
+#'   tolerance = c(table = 1e-4, hr = 1e-12) # per-output tolerances
 #' )
 #'
 #' @export
@@ -222,9 +249,11 @@ check_drift <- function(outputs,
 
   baseline <- certs[[against]]
   baseline_hashes <- baseline$hashes
-  baseline_values <- baseline$values # NULL for certs made before v0.2.0
+  baseline_values <- baseline$values # NULL for certs made before v0.2.1
   baseline_names <- names(baseline_hashes)
   current_names <- names(outputs)
+
+  tol <- .resolve_tolerance(tolerance, union(current_names, baseline_names))
 
   results <- vector("list", length(current_names) +
     sum(!baseline_names %in% current_names))
@@ -262,45 +291,43 @@ check_drift <- function(outputs,
       next
     }
 
-    # --- Hashes differ: attempt numeric tolerance comparison -----------------
+    # --- Hashes differ: attempt tolerance-based comparison -------------------
     max_delta <- NA_real_
     note <- "Hash mismatch."
 
-    if (tolerance > 0 && is.numeric(outputs[[nm]])) {
+    tol_nm <- if (nm %in% names(tol$by_output)) {
+      tol$by_output[[nm]]
+    } else {
+      tol$default
+    }
+
+    if (tol_nm > 0 && .is_tolerance_comparable(outputs[[nm]])) {
       stored_val <- baseline_values[[nm]]
 
-      if (!is.null(stored_val) && is.numeric(stored_val)) {
-        curr_val <- outputs[[nm]]
+      if (!is.null(stored_val)) {
+        cmp <- .compare_value(outputs[[nm]], stored_val)
 
-        if (length(curr_val) == length(stored_val)) {
-          delta <- max(abs(curr_val - stored_val), na.rm = TRUE)
-
-          if (is.finite(delta) && delta <= tolerance) {
-            # Within tolerance — benign platform floating point variation, treat as ok
-            idx <- idx + 1L
-            results[[idx]] <- data.frame(
-              output = nm,
-              status = "ok",
-              max_delta = delta,
-              note = sprintf(
-                "Within tolerance (max |delta|: %s)", signif(delta, 3L)
-              ),
-              stringsAsFactors = FALSE
-            )
-            next
-          } else if (is.finite(delta)) {
-            max_delta <- delta
-            note <- sprintf(
-              "Numeric drift (max |delta|: %s, tolerance: %s).",
-              signif(delta, 3L), signif(tolerance, 3L)
-            )
-          } else {
-            note <- "Hash mismatch (non-finite delta; possible NaN/Inf change)."
-          }
+        if (!is.null(cmp$problem)) {
+          note <- .problem_note(cmp$problem)
+        } else if (cmp$delta <= tol_nm) {
+          # Within tolerance -- benign platform floating point variation
+          idx <- idx + 1L
+          results[[idx]] <- data.frame(
+            output = nm,
+            status = "ok",
+            max_delta = cmp$delta,
+            note = sprintf(
+              "Within tolerance (max |delta|: %s)", signif(cmp$delta, 3L)
+            ),
+            stringsAsFactors = FALSE
+          )
+          next
         } else {
+          max_delta <- cmp$delta
+          where <- if (nzchar(cmp$path)) sprintf(" in '%s'", cmp$path) else ""
           note <- sprintf(
-            "Hash mismatch (length changed: %d -> %d).",
-            length(stored_val), length(curr_val)
+            "Numeric drift (max |delta|: %s%s, tolerance: %s).",
+            signif(cmp$delta, 3L), where, signif(tol_nm, 3L)
           )
         }
       } else {
@@ -423,6 +450,232 @@ list_certs <- function(file = ".reproducr") {
   }))
   row.names(out) <- NULL
   out
+}
+
+
+# ---- internal ---------------------------------------------------------------
+
+#' Resolve the `tolerance` argument of `check_drift()`
+#'
+#' Accepts a single number (applies to all outputs) or a named numeric vector /
+#' list of per-output tolerances. Exactly one unnamed element, if present, is
+#' the default for outputs not named; otherwise the default is `1e-10`.
+#'
+#' @param tolerance The user-supplied `tolerance`.
+#' @param output_names Names of all outputs (current and certified), used to
+#'   warn about tolerance names that match nothing.
+#' @return A list with `default` (numeric(1)) and `by_output` (named numeric,
+#'   possibly empty).
+#' @noRd
+.resolve_tolerance <- function(tolerance, output_names = character(0)) {
+  msg <- paste0(
+    "`tolerance` must be a non-negative number, or a named numeric vector ",
+    "(or list) of non-negative per-output tolerances."
+  )
+  if (is.list(tolerance)) {
+    ok <- vapply(tolerance, function(x) is.numeric(x) && length(x) == 1L, logical(1L))
+    if (!all(ok)) stop(msg, call. = FALSE)
+    nms <- names(tolerance)
+    tolerance <- unlist(tolerance, use.names = FALSE)
+    names(tolerance) <- nms
+  }
+  if (!is.numeric(tolerance) || length(tolerance) == 0L ||
+    anyNA(tolerance) || any(tolerance < 0)) {
+    stop(msg, call. = FALSE)
+  }
+
+  nms <- names(tolerance)
+  if (is.null(nms)) nms <- rep("", length(tolerance))
+  unnamed <- !nzchar(nms)
+
+  if (sum(unnamed) > 1L) {
+    stop(
+      "`tolerance` may contain at most one unnamed element (the default for ",
+      "outputs not listed); name the others after their outputs.",
+      call. = FALSE
+    )
+  }
+  if (anyDuplicated(nms[!unnamed]) > 0L) {
+    stop("`tolerance` names must be unique.", call. = FALSE)
+  }
+
+  default <- if (any(unnamed)) as.numeric(tolerance[unnamed]) else 1e-10
+  by_output <- stats::setNames(as.numeric(tolerance[!unnamed]), nms[!unnamed])
+
+  unknown <- setdiff(names(by_output), output_names)
+  if (length(unknown) > 0L) {
+    warning(
+      "`tolerance` names not matching any output: ",
+      paste(sprintf("'%s'", unknown), collapse = ", "),
+      call. = FALSE
+    )
+  }
+
+  list(default = default, by_output = by_output)
+}
+
+#' Can this object take part in tolerance-based comparison?
+#' @noRd
+.is_tolerance_comparable <- function(x) {
+  is.numeric(x) || is.data.frame(x) || is.list(x)
+}
+
+#' Is `x` a numeric leaf (vector, matrix or array of numbers)?
+#' @noRd
+.is_numeric_leaf <- function(x) {
+  is.numeric(x) && !is.factor(x)
+}
+
+#' Combine a child path with a name
+#' @noRd
+.child_path <- function(path, nm) {
+  if (nzchar(path)) paste0(path, "$", nm) else nm
+}
+
+#' Recursively compare a current output with its certified value
+#'
+#' Numeric leaves (vectors, matrices, data-frame columns, list elements) are
+#' compared by maximum absolute difference over the elements that are finite in
+#' both objects. Everything else is compared strictly: a different length (or
+#' number of rows), different attributes (names, dim, dimnames, class, row
+#' names, ...), a different pattern of `NA`/`NaN`/`Inf`, or any difference in
+#' non-numeric content is a *problem* and can never be within tolerance, so a
+#' value turning into `NA` cannot be masked by the remaining elements matching.
+#'
+#' @param curr,stored The current and certified objects.
+#' @param path Label of the element being compared (for messages).
+#' @return A list with `delta` (largest absolute difference found among
+#'   numeric leaves, 0 if none), `path` (where that largest delta occurred),
+#'   and `problem` (`NULL`, or a list describing the first non-tolerable
+#'   difference: `kind`, `path`, `n_stored`, `n_curr`).
+#' @noRd
+.compare_value <- function(curr, stored, path = "") {
+  problem <- function(kind, n_stored = NA_integer_, n_curr = NA_integer_) {
+    list(
+      delta = NA_real_, path = path,
+      problem = list(
+        kind = kind, path = path, n_stored = n_stored, n_curr = n_curr
+      )
+    )
+  }
+  ok <- function(delta = 0, where = path) {
+    list(delta = delta, path = where, problem = NULL)
+  }
+
+  # ---- data frames ---------------------------------------------------------
+  if (is.data.frame(curr) && is.data.frame(stored)) {
+    if (nrow(curr) != nrow(stored)) {
+      return(problem("length", nrow(stored), nrow(curr)))
+    }
+    drop_core <- function(x) {
+      a <- attributes(x)
+      a$names <- NULL
+      a$row.names <- NULL
+      a
+    }
+    if (!identical(names(curr), names(stored)) ||
+      !identical(attr(curr, "row.names"), attr(stored, "row.names")) ||
+      !identical(drop_core(curr), drop_core(stored))) {
+      return(problem("structure"))
+    }
+    return(.compare_children(curr, stored, path))
+  }
+
+  # ---- lists ---------------------------------------------------------------
+  if (is.list(curr) && is.list(stored) &&
+    !is.data.frame(curr) && !is.data.frame(stored)) {
+    if (length(curr) != length(stored)) {
+      return(problem("length", length(stored), length(curr)))
+    }
+    drop_names <- function(x) {
+      a <- attributes(x)
+      a$names <- NULL
+      a
+    }
+    if (!identical(names(curr), names(stored)) ||
+      !identical(drop_names(curr), drop_names(stored))) {
+      return(problem("structure"))
+    }
+    return(.compare_children(curr, stored, path))
+  }
+
+  # ---- numeric leaves ------------------------------------------------------
+  if (.is_numeric_leaf(curr) && .is_numeric_leaf(stored)) {
+    if (length(curr) != length(stored)) {
+      return(problem("length", length(stored), length(curr)))
+    }
+    if (!identical(attributes(curr), attributes(stored))) {
+      return(problem("structure"))
+    }
+    curr_num <- as.numeric(curr)
+    stored_num <- as.numeric(stored)
+    nf_curr <- !is.finite(curr_num)
+    nf_stored <- !is.finite(stored_num)
+    if (!identical(nf_curr, nf_stored) ||
+      !identical(curr_num[nf_curr], stored_num[nf_stored])) {
+      return(problem("nonfinite"))
+    }
+    finite <- !nf_curr
+    delta <- if (any(finite)) {
+      max(abs(curr_num[finite] - stored_num[finite]))
+    } else {
+      0
+    }
+    if (!is.finite(delta)) {
+      return(problem("nonfinite"))
+    }
+    return(ok(delta))
+  }
+
+  # ---- everything else must be identical -----------------------------------
+  if (identical(curr, stored)) ok() else problem("changed")
+}
+
+#' Compare list-like children and aggregate the results
+#' @noRd
+.compare_children <- function(curr, stored, path) {
+  delta <- 0
+  where <- path
+  nms <- names(curr)
+  for (i in seq_along(curr)) {
+    child_name <- if (!is.null(nms) && nzchar(nms[[i]])) {
+      nms[[i]]
+    } else {
+      paste0("[[", i, "]]")
+    }
+    res <- .compare_value(
+      curr[[i]], stored[[i]], .child_path(path, child_name)
+    )
+    if (!is.null(res$problem)) {
+      return(res)
+    }
+    if (res$delta > delta) {
+      delta <- res$delta
+      where <- res$path
+    }
+  }
+  list(delta = delta, path = where, problem = NULL)
+}
+
+#' Human-readable note for a non-tolerable difference
+#' @noRd
+.problem_note <- function(p) {
+  where <- if (nzchar(p$path)) sprintf(" in '%s'", p$path) else ""
+  switch(p$kind,
+    length = sprintf(
+      "Hash mismatch (length changed: %d -> %d%s).",
+      p$n_stored, p$n_curr, where
+    ),
+    structure = sprintf(
+      "Hash mismatch (names, dimensions or other attributes changed%s).",
+      where
+    ),
+    nonfinite = sprintf(
+      "Hash mismatch (non-finite delta; NA/NaN/Inf pattern changed%s).",
+      where
+    ),
+    sprintf("Hash mismatch (non-numeric content changed%s).", where)
+  )
 }
 
 

@@ -2,48 +2,62 @@ name: Reproducibility audit
 
 on:
   push:
-    branches: [main, master]
-  schedule:
-    - cron: '0 6 * * 1'   # Weekly on Monday at 06:00 UTC
+    branches: [{{BRANCH}}]
+{{SCHEDULE}}
+  workflow_dispatch:
+
+# One audit at a time: runs commit back to the repository.
+concurrency:
+  group: reproducibility-audit
+  cancel-in-progress: false
 
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: r-lib/actions/setup-r@v2
         with:
-          r-version: 'release'
+          r-version: '{{R_VERSION}}'
           use-public-rspm: true
-
+{{RENV_STEP}}
       - name: Install reproducr
-        run: Rscript -e "install.packages('.', repos = NULL, type = 'source')"
+        run: Rscript -e "install.packages('reproducr')"
 
       - name: Run reproducibility audit
         run: |
           Rscript -e "
             library(reproducr)
-            report <- audit_script('vignettes/', renv = FALSE, verbose = FALSE)
+{{SOURCE_STEP}}            report <- audit_script('{{SCRIPT}}', renv = {{RENV}}, verbose = FALSE)
             risks  <- risk_score(report)
-            repro_badge(report, risks, output = 'README')
+{{DRIFT_STEP}}            repro_badge(report, risks, {{DRIFT_ARG}}output = 'README')
             n_high <- sum(risks\$risk == 'high', na.rm = TRUE)
-            if (n_high > 0) {
-              message(n_high, ' high-severity reproducibility risk(s) detected.')
-            }
+            if (n_high > 0) warning(n_high, ' high-severity reproducibility risk(s).')
           "
 
-      - name: Commit updated badge
-        if: github.event_name == 'push'
+      - name: Commit audit results
         run: |
-          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md{{EXTRA_FILES}}
+          git diff --staged --quiet || \
+            git commit -m 'chore: update reproducibility badge [skip ci]'
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push
+
+      # A failed audit must not leave a stale green badge behind.
+      - name: Mark badge as failing
+        if: failure()
+        run: |
+          sed -i -E 's#img.shields.io/badge/reproducibility-[^)]*#img.shields.io/badge/reproducibility-failing-red#' README.md
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add README.md
           git diff --staged --quiet || \
-            git commit -m "chore: update reproducibility badge [skip ci]"
+            git commit -m 'chore: mark reproducibility audit as failing [skip ci]'
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push

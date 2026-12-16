@@ -264,6 +264,387 @@ test_that("check_drift() handles Inf introduced in current output", {
   expect_match(result$note[result$output == "x"], "non-finite")
 })
 
+test_that("check_drift() does not let a new NA hide behind matching elements", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(outputs = list(x = c(1.2, 2.0, 3.0)), tag = "v1", file = cf)
+
+  # Previously na.rm = TRUE dropped the NA and reported "ok" on the other two
+  result <- check_drift(
+    outputs = list(x = c(NA, 2.0, 3.0)),
+    against = "v1",
+    file    = cf
+  )
+  expect_equal(result$status[result$output == "x"], "drifted")
+  expect_match(result$note[result$output == "x"], "NA/NaN/Inf pattern changed")
+})
+
+test_that("check_drift() handles an all-NA current output without warning", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(outputs = list(x = c(1.0, 2.0)), tag = "v1", file = cf)
+
+  expect_no_warning(
+    result <- check_drift(
+      outputs = list(x = c(NA_real_, NA_real_)),
+      against = "v1",
+      file    = cf
+    )
+  )
+  expect_equal(result$status[result$output == "x"], "drifted")
+})
+
+test_that("check_drift() treats an identical NA/Inf pattern with tiny deltas as ok", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(
+    outputs = list(x = c(1.0, NA, Inf, 3.0)),
+    tag = "v1", file = cf
+  )
+  result <- check_drift(
+    outputs = list(x = c(1.0 + 1e-13, NA, Inf, 3.0)),
+    against = "v1",
+    file    = cf
+  )
+  expect_equal(result$status[result$output == "x"], "ok")
+})
+
+test_that("check_drift() flags a changed Inf sign as drifted", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(outputs = list(x = c(1.0, Inf)), tag = "v1", file = cf)
+  result <- check_drift(
+    outputs = list(x = c(1.0, -Inf)),
+    against = "v1",
+    file    = cf
+  )
+  expect_equal(result$status[result$output == "x"], "drifted")
+})
+
+test_that("check_drift() flags changed names even when values are within tolerance", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(outputs = list(x = c(a = 1.0, b = 2.0)), tag = "v1", file = cf)
+  result <- check_drift(
+    outputs = list(x = c(a = 1.0, c = 2.0)),
+    against = "v1",
+    file    = cf
+  )
+  expect_equal(result$status[result$output == "x"], "drifted")
+  expect_match(result$note[result$output == "x"], "names, dimensions")
+})
+
+test_that("check_drift() flags a changed matrix shape of equal length", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(outputs = list(m = matrix(as.numeric(1:6), 2, 3)), tag = "v1", file = cf)
+  result <- check_drift(
+    outputs = list(m = matrix(as.numeric(1:6), 3, 2)),
+    against = "v1",
+    file    = cf
+  )
+  expect_equal(result$status[result$output == "m"], "drifted")
+})
+
+# ---- check_drift(): data frames and lists (0.2.2) ---------------------------
+
+make_tab <- function() {
+  data.frame(
+    arm = c("A", "B", "C"),
+    est = c(0.5, 0.25, 0.125),
+    n   = c(10L, 20L, 30L),
+    stringsAsFactors = FALSE
+  )
+}
+
+test_that("check_drift() tolerates tiny numeric wobble in data-frame columns", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- make_tab()
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- tab
+  tab2$est <- tab2$est + 1e-13
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+
+  expect_equal(result$status, "ok")
+  expect_true(result$max_delta > 0)
+  expect_match(result$note, "Within tolerance")
+})
+
+test_that("check_drift() reports the offending column for numeric data-frame drift", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- make_tab()
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- tab
+  tab2$est[2] <- tab2$est[2] + 0.5
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+
+  expect_equal(result$status, "drifted")
+  expect_equal(result$max_delta, 0.5)
+  expect_match(result$note, "Numeric drift")
+  expect_match(result$note, "in 'est'", fixed = TRUE)
+})
+
+test_that("check_drift() flags a changed character column in a data frame", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- make_tab()
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- tab
+  tab2$arm[1] <- "Z"
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+
+  expect_equal(result$status, "drifted")
+  expect_match(result$note, "non-numeric content changed in 'arm'", fixed = TRUE)
+})
+
+test_that("check_drift() flags a changed factor column in a data frame", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- data.frame(g = factor(c("a", "b")), x = c(1, 2))
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- tab
+  levels(tab2$g) <- c("a", "z")
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+
+  expect_equal(result$status, "drifted")
+  expect_match(result$note, "in 'g'", fixed = TRUE)
+})
+
+test_that("check_drift() flags a changed number of rows in a data frame", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- make_tab()
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  result <- check_drift(list(tab = tab[1:2, ]), against = "v1", file = cf)
+
+  expect_equal(result$status, "drifted")
+  expect_match(result$note, "length changed: 3 -> 2")
+})
+
+test_that("check_drift() flags a renamed data-frame column even within tolerance", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- make_tab()
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- tab
+  names(tab2)[2] <- "estimate"
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+
+  expect_equal(result$status, "drifted")
+  expect_match(result$note, "names, dimensions or other attributes changed")
+})
+
+test_that("check_drift() flags a new NA in a numeric data-frame column", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- make_tab()
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- tab
+  tab2$est[3] <- NA
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+
+  expect_equal(result$status, "drifted")
+  expect_match(result$note, "NA/NaN/Inf pattern changed in 'est'", fixed = TRUE)
+})
+
+test_that("check_drift() compares integer and double columns numerically", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  tab <- data.frame(n = c(1L, 2L))
+  certify(list(tab = tab), tag = "v1", file = cf)
+
+  tab2 <- data.frame(n = c(1, 2)) # same numbers, stored as double
+  result <- check_drift(list(tab = tab2), against = "v1", file = cf)
+  expect_equal(result$status, "ok")
+})
+
+test_that("check_drift() handles nested lists and reports the nested path", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  obj <- list(a = 1, b = list(c = 2, d = "x"))
+  certify(list(res = obj), tag = "v1", file = cf)
+
+  ok <- obj
+  ok$b$c <- ok$b$c + 1e-13
+  expect_equal(
+    check_drift(list(res = ok), against = "v1", file = cf)$status,
+    "ok"
+  )
+
+  bad <- obj
+  bad$b$c <- 3
+  r <- check_drift(list(res = bad), against = "v1", file = cf)
+  expect_equal(r$status, "drifted")
+  expect_match(r$note, "in 'b$c'", fixed = TRUE)
+
+  bad2 <- obj
+  bad2$b$d <- "y"
+  r2 <- check_drift(list(res = bad2), against = "v1", file = cf)
+  expect_equal(r2$status, "drifted")
+  expect_match(r2$note, "non-numeric content changed in 'b$d'", fixed = TRUE)
+})
+
+test_that("check_drift() treats non-numeric outputs that differ as drifted", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(s = c("a", "b")), tag = "v1", file = cf)
+  r <- check_drift(list(s = c("a", "c")), against = "v1", file = cf)
+  expect_equal(r$status, "drifted")
+  expect_equal(r$note, "Hash mismatch.")
+})
+
+# ---- check_drift(): per-output tolerance (0.2.2) -----------------------------
+
+test_that("check_drift() applies per-output tolerances", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(hr = 0.582, ci = c(0.446, 0.760)), tag = "v1", file = cf)
+
+  curr <- list(hr = 0.582 + 1e-6, ci = c(0.446, 0.760) + 1e-6)
+
+  # loose for ci, tight for hr
+  r <- check_drift(curr,
+    against = "v1", file = cf,
+    tolerance = c(hr = 1e-9, ci = 1e-4)
+  )
+  expect_equal(r$status[r$output == "hr"], "drifted")
+  expect_equal(r$status[r$output == "ci"], "ok")
+  expect_match(r$note[r$output == "hr"], "tolerance: 1e-09")
+
+  # reversed
+  r2 <- check_drift(curr,
+    against = "v1", file = cf,
+    tolerance = c(hr = 1e-4, ci = 1e-9)
+  )
+  expect_equal(r2$status[r2$output == "hr"], "ok")
+  expect_equal(r2$status[r2$output == "ci"], "drifted")
+})
+
+test_that("check_drift() uses the single unnamed tolerance as the default", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(a = 1, b = 1, c = 1), tag = "v1", file = cf)
+  curr <- list(a = 1 + 1e-6, b = 1 + 1e-6, c = 1 + 1e-6)
+
+  r <- check_drift(curr,
+    against = "v1", file = cf,
+    tolerance = c(1e-4, b = 1e-12)
+  )
+  expect_equal(r$status[r$output == "a"], "ok")
+  expect_equal(r$status[r$output == "c"], "ok")
+  expect_equal(r$status[r$output == "b"], "drifted")
+})
+
+test_that("check_drift() falls back to 1e-10 for outputs not named in tolerance", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(a = 1, b = 1), tag = "v1", file = cf)
+  curr <- list(a = 1 + 1e-6, b = 1 + 1e-13)
+
+  r <- check_drift(curr, against = "v1", file = cf, tolerance = c(a = 1e-4))
+  expect_equal(r$status[r$output == "a"], "ok")
+  expect_equal(r$status[r$output == "b"], "ok") # 1e-13 <= default 1e-10
+
+  curr2 <- list(a = 1 + 1e-6, b = 1 + 1e-6)
+  r2 <- check_drift(curr2, against = "v1", file = cf, tolerance = c(a = 1e-4))
+  expect_equal(r2$status[r2$output == "b"], "drifted")
+})
+
+test_that("check_drift() accepts a list of per-output tolerances", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(a = 1), tag = "v1", file = cf)
+  r <- check_drift(list(a = 1 + 1e-6),
+    against = "v1", file = cf,
+    tolerance = list(a = 1e-4)
+  )
+  expect_equal(r$status, "ok")
+})
+
+test_that("check_drift() tolerance = 0 for one output means exact for that output only", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(a = 1, b = 1), tag = "v1", file = cf)
+  curr <- list(a = 1 + 1e-13, b = 1 + 1e-13)
+
+  r <- check_drift(curr, against = "v1", file = cf, tolerance = c(a = 0))
+  expect_equal(r$status[r$output == "a"], "drifted")
+  expect_equal(r$status[r$output == "b"], "ok")
+})
+
+test_that("check_drift() warns about tolerance names that match no output", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+
+  certify(list(a = 1), tag = "v1", file = cf)
+  expect_warning(
+    check_drift(list(a = 1),
+      against = "v1", file = cf,
+      tolerance = c(a = 1e-6, typo = 1e-3)
+    ),
+    "typo"
+  )
+})
+
+test_that("check_drift() rejects invalid tolerance values", {
+  cf <- tempfile()
+  on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
+  certify(list(a = 1), tag = "v1", file = cf)
+
+  chk <- function(tol) check_drift(list(a = 1), against = "v1", file = cf, tolerance = tol)
+  expect_error(chk(-1), "non-negative")
+  expect_error(chk(NA_real_), "non-negative")
+  expect_error(chk("1e-6"), "non-negative")
+  expect_error(chk(numeric(0)), "non-negative")
+  expect_error(chk(c(1e-6, 1e-4)), "at most one unnamed")
+  expect_error(chk(c(a = 1e-6, a = 1e-4)), "unique")
+  expect_error(chk(list(a = "x")), "non-negative")
+})
+
+test_that(".resolve_tolerance() resolves defaults and per-output values", {
+  r <- reproducr:::.resolve_tolerance(1e-6, c("a", "b"))
+  expect_equal(r$default, 1e-6)
+  expect_length(r$by_output, 0L)
+
+  r2 <- reproducr:::.resolve_tolerance(c(1e-6, a = 1e-9), c("a", "b"))
+  expect_equal(r2$default, 1e-6)
+  expect_equal(r2$by_output, c(a = 1e-9))
+
+  r3 <- reproducr:::.resolve_tolerance(c(a = 1e-9), c("a", "b"))
+  expect_equal(r3$default, 1e-10)
+  expect_equal(r3$by_output, c(a = 1e-9))
+})
+
 test_that("check_drift() reports drifted with length note when vector length changes", {
   cf <- tempfile()
   on.exit(unlink(paste0(cf, ".rds"), force = TRUE))
